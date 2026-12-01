@@ -26,7 +26,8 @@ No result is inferred from source code alone unless the row says so.
 | Task 1 cart/configurator limits | PASS — both read 300/3000/300/3000/0.3/12 |
 | Task 2 filters AJAX, URL, history (live) | PASS — filter applies with no reload, URL updates, back/forward restore state |
 | Task 2 empty state (live) | PASS — "No worktops match every filter you have chosen." + Clear all filters, `0 of 1 product`, via AJAX |
-| Task 2 metaobject swatch filters (live) | BLOCKED — not configured in the store (only Availability + Price filters exist) |
+| Task 2 Colour/Finish/Thickness filters (live) | PASS — `filter.p.m.custom.colour` (White), `filter.p.m.custom.finish` (Polished) and `filter.v.option.thickness` (20mm/30mm) render with metaobject image swatches |
+| Task 2 sample products | BLOCKED — no Admin API write access (`shopify store execute`: "No stored app authentication found"); the collection still holds one product |
 | Task 3 JSON-LD, canonical, robots (live HTML) | PASS — Organization, BreadcrumbList, Product (AggregateOffer), ProductGroup; clean canonical; filtered URLs `noindex, follow` |
 | Task 3 meta description | **FAIL** — product page ships no meta description (no product description/SEO description in Admin) |
 | Task 4 responsive images (live) | PASS — `srcset`, `sizes`, `width`, `height` present |
@@ -97,13 +98,30 @@ option.
 | 12 | Back / forward | PASS | `history.back()` restored `/collections/all` and `history.forward()` restored the filtered URL, both without reload |
 | 18 | Price filter → empty state, via AJAX | PASS | `0 of 1 product`, `.worktop-empty` title "No worktops match every filter you have chosen.", Clear all filters link to `/collections/all`, no reload |
 | 18b | Empty state server-rendered | PASS | direct URL `?filter.v.price.gte=9999&filter.v.price.lte=20000` returns the same markup |
+| 21 | Filters configured in Search & Discovery | PASS | `/collections/quartz-worktops` renders four facets: Availability, Colour (`filter.p.m.custom.colour`), Finish (`filter.p.m.custom.finish`), Thickness (`filter.v.option.thickness`) |
+| 22 | Product metafields reference valid metaobjects | PASS | `custom.colour` → `gid://shopify/Metaobject/685965607097` ("White"), `custom.finish` → `…/685966033081` ("Polished"); both appear as facet values with count 1 |
+| 23 | Metaobject swatch rendering | PASS | Colour and Finish render `swatch-input__label` with the metaobject `swatch_image` (`/cdn/shop/files/PolishedWhiteMarblewithFlowingGrayVeins-2.png`), not empty circles |
+| 24 | AJAX filtering, URL state, back/forward on `/collections/quartz-worktops` | PASS | headless Chrome: clicking `filter.p.m.custom.colour` (White) updated count/pills with no reload (marker survived), URL pushed (`history.length` 2 → 3), `back()` → clean URL + 1 card without reload, `forward()` → filtered URL + 1 card without reload |
+| 25 | Section Rendering API fragment | PASS | `?section_id=template--28962283192505__product-grid&filter…` returns 62 KB of markup with no `<html>`, 1 card, `1 product`; the empty variant returns 0 cards and `.worktop-empty` |
+| 26 | Empty state via AJAX with real filters | PASS | `filter.v.price.gte=9999` + Colour: White → `0 of 1 product`, 0 cards, `.worktop-empty` present, 3 active pills, no reload |
+| 27 | Swatch accessible name | PASS (after fix) | filter values are GIDs, so `worktop-swatch-input` now takes `value_label`; rendered markup gives `aria-label="White"` / `aria-label="Polished"` and `title="White"`, with no `gid://` in either attribute |
 
-BLOCKED: colour/finish metaobject filters and swatches. The live store has only
-the native `filter.v.availability` and `filter.v.price` filters — no
-`custom.colour` / `custom.finish` filters exist in Search & Discovery, and no
-`worktop_colour` / `worktop_finish` metaobject entries are published. The theme
-code for metaobject swatches is present and unit-verified previously, but it
-cannot be exercised without that store data.
+BLOCKED: sample products. The Quartz Worktops collection holds exactly one
+product, so each facet has a single value and combinations cannot be exercised
+with breadth. Creating products needs Admin API write access:
+`shopify store execute --store worktops-assessment.myshopify.com` returns *"No
+stored app authentication found for worktops-assessment.myshopify.com"*, and
+`shopify store auth` requires an app client ID/secret plus browser interaction
+(none exists in this repository). Nothing was created and no inventory, price or
+catalogue data was invented. Manual action, for up to five clearly labelled
+sample products: Products → Add product, set `custom.colour` and `custom.finish`
+to published metaobject entries, recreate the Thickness/Edge/Size band options,
+then add each product to **Quartz Worktops**. Every sample must be labelled as
+sample data — the store has no real catalogue behind it.
+
+Note on the empty-state test: with `gte` above the collection's maximum, the
+price pill reads `$9,999.00 - $280.00` (min above max). That is Dawn's own pill
+formatting for an inverted custom range, not a theme change.
 
 ## Task 3 — Performance, SEO, structured data and JSON-LD
 
@@ -204,12 +222,14 @@ pushed. The remaining items are store configuration only.
    works only with the storefront password. Action: provide the storefront
    password, or remove it under **Online Store → Preferences → Password
    protection** for the review window.
-2. **Metaobject colour/finish filters.** Action: create the
-   `worktop_colour` / `worktop_finish` metaobject definitions with `hex` and/or
-   `swatch_image`, add `custom.colour` / `custom.finish` product metafield
-   references, enable those filters in **Search & Discovery**, and set the
-   collection section's metaobject type handles. The theme then renders swatches
-   and filters them with the same AJAX/history behaviour verified above.
+2. **Sample products (filter breadth).** The Colour/Finish metaobjects, product
+   references and Search & Discovery filters are now configured and verified
+   (checks 21–27), but **Quartz Worktops still contains one product**, so no facet
+   has more than one value. Action: create up to five products explicitly labelled
+   as samples, each with `custom.colour` / `custom.finish` references and the usual
+   Thickness/Edge/Size band options, and add them to the collection. This needs
+   Admin API write access; `shopify store execute` has no stored app
+   authentication in this environment, so no product was created.
 3. **Mega menu as a live nav item.** The header currently uses the dropdown
    menu. Action: **Online Store → Navigation → main-menu** → add child links under
    Catalog, then **Theme editor → Header → Desktop menu type = Mega menu**. The

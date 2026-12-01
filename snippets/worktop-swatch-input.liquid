@@ -11,6 +11,7 @@
   @param {string} value - The input value and label title.
   @param {swatch} swatch - The swatch configured on the filter value.
   @param {string} product_form_id - The ID of the form associated with the input.
+  @param {string} [value_label] - Human-readable filter value used for the label title and the input's accessible name. Metafield filter values are GIDs, so this must be passed whenever `value` is not human-readable. Defaults to `value`.
   @param {string} [filter_label] - The filter group label, used to pick the matching metaobject type.
   @param {string} [colour_metaobject_type] - Metaobject definition handle used for the Colour filter.
   @param {string} [finish_metaobject_type] - Metaobject definition handle used for the Finish filter.
@@ -51,6 +52,7 @@
   value="{{ value }}"
   form="{{ product_form_id }}"
   class="swatch-input__input"
+  aria-label="{{ value_label | default: value | escape }}"
   {% if checked %}
     checked
   {% endif %}
@@ -60,7 +62,7 @@
 >
 <label
   for="{{ id }}"
-  title="{{ value }}"
+  title="{{ value_label | default: value | escape }}"
   class="swatch-input__label{% if shape == 'square' %} swatch-input__label--square{% endif %}"
 >
   {%- if swatch.image or swatch.color -%}

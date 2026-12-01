@@ -66,9 +66,10 @@ model, the length/width limits, the area limits and the band option name.
 
 ### 5. Optional store data
 
-Metaobject definitions and filters for Colour/Finish (Task 2), child links for
-the mega menu (Task 4) and a product meta description (Task 3) are all Admin
-content, not theme code. Exact steps are in each task section and in
+Child links for the mega menu (Task 4) and a product meta description (Task 3)
+are Admin content, not theme code. The Colour/Finish metaobjects, their product
+metafields and the Search & Discovery filters are already configured in this
+store (see Task 2). Exact steps are in each task section and in
 [`docs/FINAL-QA-REPORT.md`](docs/FINAL-QA-REPORT.md).
 
 ## Project architecture
@@ -212,7 +213,7 @@ Files: `sections/main-collection-product-grid.liquid`, `snippets/facets.liquid`,
 - Empty results render a dedicated message with a **Clear all filters** link that
   drops the query string.
 
-### Metaobject configuration (required in Admin)
+### Metaobject configuration (as configured in this store)
 
 1. Define metaobject definitions `worktop_colour` and `worktop_finish` with a
    title field plus `hex` (colour) and/or `swatch_image` (file) fields.
@@ -226,10 +227,47 @@ Files: `sections/main-collection-product-grid.liquid`, `snippets/facets.liquid`,
 5. In the collection section set `colour_metaobject_type` /
    `finish_metaobject_type` if the definition handles differ from the defaults.
 
-Until that data exists the live store exposes only the native Availability and
-Price filters, so the AJAX, URL, history and empty-state behaviour is verified but
-the metaobject swatch path cannot be exercised. See the BLOCKED item in
-[`docs/FINAL-QA-REPORT.md`](docs/FINAL-QA-REPORT.md).
+### Verified on the live storefront (1 December 2026)
+
+`/collections/quartz-worktops` exposes four filters, and its one published product
+carries valid references for all of them:
+
+| Filter | Parameter | Values | Source |
+| --- | --- | --- | --- |
+| Availability | `filter.v.availability` | In stock (1), Out of stock (0) | native |
+| Colour | `filter.p.m.custom.colour` | White (1) | `custom.colour` → `worktop_colour` metaobject |
+| Finish | `filter.p.m.custom.finish` | Polished (1) | `custom.finish` → `worktop_finish` metaobject |
+| Thickness | `filter.v.option.thickness` | 20mm (1), 30mm (1) | native product option |
+
+- `custom.colour` resolves to the `White` entry (`gid://shopify/Metaobject/685965607097`)
+  and `custom.finish` to `Polished` (`…/685966033081`). Both render as image
+  swatches taken from the metaobject's `swatch_image`, not as empty circles.
+- Clicking a filter updated the grid through the Section Rendering API with no
+  page load (a `window` marker set before the click survived), pushed the state to
+  the URL with `history.pushState` (`history.length` 2 → 3), and
+  `history.back()` / `history.forward()` restored the filtered and unfiltered
+  states without a reload.
+- A zero-result combination renders the dedicated empty state at
+  `0 of 1 product` — verified through AJAX (`?filter.v.price.gte=9999`) and on a
+  server-rendered URL (`?filter.v.price.lte=1`).
+- The section fragment used by the AJAX path returns markup only (no `<html>`),
+  with active facet pills such as `Colour: White` and `Finish: Polished`.
+- Dawn's form serialisation keeps untouched inputs, so the pushed URL also carries
+  empty `filter.v.price.gte=&filter.v.price.lte=&…&sort_by=most-relevant` pairs.
+  That is stock theme behaviour, not a regression.
+
+Swatch accessibility: metafield filter values are GIDs, so
+`snippets/worktop-swatch-input.liquid` accepts a `value_label` used for the label
+`title` and the input `aria-label`. Without it each swatch checkbox was announced
+as `gid://shopify/Metaobject/…` instead of `White`.
+
+### Sample products — BLOCKED in this environment
+
+The collection holds one product. Adding more requires Admin API write access:
+`shopify store execute --store worktops-assessment.myshopify.com` returns *"No
+stored app authentication found"*, and `shopify store auth` needs an app client
+ID/secret plus browser interaction. No product, inventory or price was invented
+or created. The manual action is listed at the end of this file.
 
 ## Task 3 — Performance, Lighthouse, SEO and JSON-LD
 
@@ -406,7 +444,8 @@ ones and are listed as manual actions.
 - [x] Task 1 — configurator, live area/price, Add to Cart, line-item properties and
       cart validation verified on the live storefront.
 - [x] Task 2 — filter AJAX, URL state, back/forward and empty state verified;
-      metaobject swatch code present and documented (store data missing).
+      Colour/Finish/Thickness filters and metaobject swatches verified live.
+- [ ] Task 2 — sample products for filter breadth (no Admin API write access here).
 - [x] Task 3 — JSON-LD, canonical and robots directives verified on rendered HTML;
       Lighthouse run on the real product page and saved.
 - [x] Task 4 — FAQ accessibility, mega-menu keyboard behaviour and responsive
@@ -419,7 +458,9 @@ ones and are listed as manual actions.
 - [ ] **Stock the 1-2, 2-4 and 4-12 bands** (currently unavailable, so >1 m²
       cannot be bought) and confirm each band price.
 - [ ] **Add a product meta description** (150–160 characters).
-- [ ] **Create the Colour/Finish metaobjects, metafields and filters.**
+- [x] Colour/Finish metaobjects, product metafield references and the
+      Search & Discovery filters configured; swatches render live.
+- [ ] **Add up to five sample products** to Quartz Worktops (needs Admin access).
 - [ ] **Add child links under Catalog and set Desktop menu type = Mega menu.**
 - [ ] **Submit the quote form once and confirm delivery.**
 - [ ] **Share or remove the storefront password.**
@@ -440,9 +481,12 @@ Every item is Admin/store configuration; none requires a theme code change.
 3. **Add a product meta description** (Products → *Search engine listing* → Edit →
    Meta description, 150–160 characters). This is the one real SEO FAIL and part
    of the 92.
-4. **Create the metaobject data for filters:** `worktop_colour` / `worktop_finish`
-   definitions with `hex`/`swatch_image`, `custom.colour` / `custom.finish` product
-   references, then enable those filters in Search & Discovery.
+4. **Add sample products to Quartz Worktops** so each filter has more than one
+   value. Create up to five products clearly labelled as samples, each with a
+   `custom.colour` / `custom.finish` metaobject reference and the usual
+   Thickness/Edge/Size band options, then add them to the **Quartz Worktops**
+   collection. This needs Admin API write access, which this environment does not
+   have (`shopify store execute` reports no stored app authentication).
 5. **Make the mega menu live:** Online Store → Navigation → `main-menu`, add child
    links under Catalog, then Theme editor → Header → Desktop menu type = **Mega
    menu**.

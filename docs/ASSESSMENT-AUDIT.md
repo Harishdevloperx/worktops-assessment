@@ -26,8 +26,9 @@ Repository: https://github.com/Harishdevloperx/worktops-assessment (branch
 | Task 1: quote form | `snippets/worktop-quote-form.liquid`, `assets/worktop-quote.js` | BLOCKED (delivery) — client validation, honeypot and specification appending were verified earlier; email delivery needs one real submission. |
 | Task 2: AJAX, URL, back/forward, pagination | `assets/facets.js`, `sections/main-collection-product-grid.liquid` | PASS (live) — filtering updates with no reload, pushes the URL, and back/forward restore state without a reload. |
 | Task 2: empty state | `sections/main-collection-product-grid.liquid` | PASS (live) — "No worktops match every filter you have chosen." with a Clear all filters link, `0 of 1 product`, via AJAX and server-rendered. |
-| Task 2: colour/finish metaobjects | `snippets/worktop-specs.liquid`, `snippets/metaobject-swatch.liquid` | BLOCKED — definitions and product references are not configured in the store. |
-| Task 2: native filters and swatches | `snippets/facets.liquid`, `snippets/worktop-swatch-input.liquid` | PARTIAL — swatch code present; the store exposes only native Availability and Price filters, so swatch rendering cannot be exercised. |
+| Task 2: colour/finish metaobjects | `snippets/worktop-specs.liquid`, `snippets/metaobject-swatch.liquid` | PASS (live) — `custom.colour` resolves to the `White` metaobject (`685965607097`) and `custom.finish` to `Polished` (`685966033081`); both render as image swatches from the metaobject. |
+| Task 2: Colour/Finish/Thickness filters | `snippets/facets.liquid`, `snippets/worktop-swatch-input.liquid` | PASS (live) — Search & Discovery exposes Availability, Colour (`filter.p.m.custom.colour`), Finish (`filter.p.m.custom.finish`) and Thickness (`filter.v.option.thickness`); swatch checkboxes carry the value label, not the GID. |
+| Task 2: sample products | Admin API | BLOCKED — `shopify store execute` has no stored app authentication and `shopify store auth` needs an app client ID/secret, so the collection still holds one product and each facet has a single value. |
 | Task 3: JSON-LD, canonical, noindex | `snippets/product-jsonld.liquid`, `snippets/breadcrumb-jsonld.liquid`, `layout/theme.liquid` | PASS (live HTML) — Organization, BreadcrumbList, Product (AggregateOffer) and ProductGroup; clean canonical; `noindex, follow` on filtered collection URLs. |
 | Task 3: meta description | `layout/theme.liquid`, Admin product data | **FAIL** — the product page emits no meta description because the product has no description or SEO description. Fix in Admin. |
 | Task 3: H1 hierarchy | `sections/main-product.liquid`, `sections/main-collection-banner.liquid` | PASS (live) — one `h1` on the product page. |
@@ -45,7 +46,9 @@ Repository: https://github.com/Harishdevloperx/worktops-assessment (branch
    $250/m² is the intended rate, band prices must equal their ceiling
    ($250 / $500 / $1000 / $3000) or the bands must be finer.
 3. **Product meta description** (Admin → Products → Search engine listing).
-4. **Metaobject colour/finish data and Search & Discovery filters.**
+4. **Sample products for filter breadth.** The filters themselves are configured
+   and verified; the collection still has one product, so each facet has a single
+   value. Needs Admin API write access, which this environment does not have.
 5. **Mega menu content**: child links under Catalog, then Header → Mega menu.
 6. **Quote form delivery** and **Rich Results Test** (needs a public URL).
 7. **Storefront password** for reviewer access.
