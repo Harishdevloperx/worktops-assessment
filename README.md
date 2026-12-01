@@ -289,6 +289,30 @@ Files: `layout/theme.liquid`, `snippets/product-jsonld.liquid`,
 
 ### Measured Lighthouse scores (not a target claim)
 
+Two separate runs on two different surfaces. They are **not comparable with each
+other** and neither is a before/after measurement.
+
+#### Homepage — Mobile
+
+![Lighthouse homepage report, mobile: Performance 81, Accessibility 97, Best Practices 73, SEO 92](docs/lighthouse-homepage-mobile.png)
+
+Screenshot: [`docs/lighthouse-homepage-mobile.png`](docs/lighthouse-homepage-mobile.png)
+— Chrome DevTools Lighthouse on the **homepage** at
+`https://worktops-assessment.myshopify.com/?utm_source=chatgpt.com`, captured
+`2026-12-01 18:25`, mobile, all four categories.
+
+| Category | Score |
+| --- | --- |
+| Performance | **81** |
+| Accessibility | **97** |
+| Best Practices | **73** |
+| SEO | **92** |
+
+Metrics shown in the same run: First Contentful Paint 2.3 s, Largest Contentful
+Paint 2.3 s.
+
+#### Product page — Mobile (local dev proxy)
+
 Report: [`docs/lighthouse-storefront-product.html`](docs/lighthouse-storefront-product.html)
 — the real product page, mobile emulation, fetch time `2026-12-01T11:44:01Z`.
 
@@ -299,16 +323,21 @@ Report: [`docs/lighthouse-storefront-product.html`](docs/lighthouse-storefront-p
 | Best Practices | **54** |
 | SEO | **92** |
 
-Measured through the **local `shopify theme dev` proxy**, not a production CDN
-environment: assets are served unminified, there is no HTTP/2 or edge cache, and
-the URL is `http://127.0.0.1`. The transport-related audits (`is-on-https`,
-`server-response-time`, `cache-insight`, `bf-cache`, minification and unused-CSS
-audits) therefore reflect the proxy, not the theme.
+The product-page run above was measured through the **local `shopify theme dev`
+proxy**, not a production CDN environment: assets are served unminified, there is
+no HTTP/2 or edge cache, and the URL is `http://127.0.0.1`. The transport-related
+audits (`is-on-https`, `server-response-time`, `cache-insight`, `bf-cache`,
+minification and unused-CSS audits) therefore reflect the proxy, not the theme.
+The homepage run is the public HTTPS host, so those deductions do not apply to it,
+but it also took the theme with the preview bar and a first-visit cache.
 
-The 80+ Lighthouse target is **not claimed as passed**: Performance 63, Best
-Practices 54 and SEO 92 are below 80 on this measurement, and only Accessibility
-(97) is above it. **No verified before/after comparison exists** — no baseline
-report was captured before the theme work, so no improvement is asserted here.
+The 80+ Lighthouse target is **not claimed as passed**. On the homepage run three
+of four categories clear 80 (Performance 81, Accessibility 97, SEO 92) while Best
+Practices is 73; on the product-page run only Accessibility (97) clears 80, with
+Performance 63, Best Practices 54 and SEO 92 below it. **No verified before/after
+comparison exists** — no baseline report was captured before the theme work, the
+two runs cover different pages and different environments, so no improvement is
+asserted anywhere in this document.
 
 The one genuinely fixable SEO deduction is the missing product meta description
 (see *What still needs manual action*). The `color-contrast` audit is a
@@ -447,7 +476,8 @@ ones and are listed as manual actions.
       Colour/Finish/Thickness filters and metaobject swatches verified live.
 - [ ] Task 2 — sample products for filter breadth (no Admin API write access here).
 - [x] Task 3 — JSON-LD, canonical and robots directives verified on rendered HTML;
-      Lighthouse run on the real product page and saved.
+      Lighthouse saved for the product page (`63/97/54/92`, dev proxy) and the
+      homepage mobile screenshot (`81/97/73/92`).
 - [x] Task 4 — FAQ accessibility, mega-menu keyboard behaviour and responsive
       images verified.
 - [x] Task 5 — all four written answers complete in `docs/TASK-5-ANSWERS.md`.

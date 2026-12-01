@@ -33,7 +33,8 @@ No result is inferred from source code alone unless the row says so.
 | Task 4 responsive images (live) | PASS — `srcset`, `sizes`, `width`, `height` present |
 | Task 4 FAQ accessibility (live) | PASS — `aria-expanded`/`aria-controls`, panels toggle, Arrow keys, Escape |
 | Task 4 mega menu accessibility | PASS for the script (real `mega-menu.js` driven in the live page); BLOCKED as a live nav item — the store menu has no child links |
-| Lighthouse (actual product page) | Completed — Performance 63, Accessibility 97, Best Practices 54, SEO 92 on the local dev proxy (not CDN-backed) |
+| Lighthouse — homepage, mobile | Completed — Performance 81, Accessibility 97, Best Practices 73, SEO 92 (public host, screenshot in `docs/lighthouse-homepage-mobile.png`) |
+| Lighthouse — product page, mobile | Completed — Performance 63, Accessibility 97, Best Practices 54, SEO 92 (local dev proxy, not CDN-backed) |
 | Git commit/push | PASS — commit `b7126f6` is on `origin/main` at https://github.com/Harishdevloperx/worktops-assessment; the documentation correction is committed on top |
 
 ## Environment and access
@@ -149,6 +150,30 @@ report, so no before/after improvement is claimed.
 
 ## Lighthouse
 
+Two independent runs on two different surfaces. They are **not comparable with
+each other**; each is reported separately and neither is a before/after
+measurement.
+
+### Homepage — mobile
+
+![Lighthouse homepage report, mobile: Performance 81, Accessibility 97, Best Practices 73, SEO 92](./lighthouse-homepage-mobile.png)
+
+Screenshot: [`lighthouse-homepage-mobile.png`](./lighthouse-homepage-mobile.png)
+Target: `https://worktops-assessment.myshopify.com/?utm_source=chatgpt.com`
+(homepage, captured `2026-12-01 18:25`, mobile, all four categories).
+
+| Category | Score |
+| --- | --- |
+| Performance | 81 |
+| Accessibility | 97 |
+| Best Practices | 73 |
+| SEO | 92 |
+
+Metrics visible in the same run: First Contentful Paint 2.3 s, Largest
+Contentful Paint 2.3 s.
+
+### Product page — mobile (local dev proxy)
+
 Report: [`lighthouse-storefront-product.html`](./lighthouse-storefront-product.html)
 Target: `http://127.0.0.1:9292/products/quartz-worktop-made-to-measure`
 (fetch time `2026-12-01T11:44:01Z`, mobile emulation, all four categories).
@@ -160,12 +185,14 @@ Target: `http://127.0.0.1:9292/products/quartz-worktop-made-to-measure`
 | Best Practices | 54 |
 | SEO | 92 |
 
-**Target status: not met.** The assessment target of 80+ is only passed by
-Accessibility (97); Performance 63, Best Practices 54 and SEO 92 are below it. No
-score is rounded up or re-run to reach the target. **No verified before/after
-comparison exists** — no baseline Lighthouse report was captured before the theme
-work, so this report asserts no performance improvement, only these measured
-values.
+**Target status: not met.** On the homepage run three of four categories clear 80
+(Performance 81, Accessibility 97, SEO 92) and Best Practices is 73. On the
+product-page run only Accessibility (97) clears 80; Performance 63, Best Practices
+54 and SEO 92 are below it. No score is rounded up or re-run to reach the target.
+**No verified before/after comparison exists** — no baseline Lighthouse report was
+captured before the theme work, and the two runs cover different pages on
+different hosts, so this report asserts no performance improvement, only these
+measured values.
 
 Read these with the caveat that the target is the local `theme dev` proxy, not
 the production CDN: assets are served unminified, there is no HTTP/2 or edge
