@@ -1,60 +1,135 @@
 # Worktops Assessment — Shopify Theme
 
-Dawn-based Online Store 2.0 theme with a made-to-measure worktop configurator, a
-quote request flow, native collection filtering with metaobject swatches, SEO
-structured data and a premium showroom treatment.
+Dawn-based Online Store 2.0 theme for a made-to-measure worktop product: a
+custom-size configurator with validated pricing, a quote request flow, collection
+filtering with Colour/Finish metaobject swatches, structured data, an accessible
+mega menu and FAQ, and responsive imagery.
+
+Liquid, HTML, CSS and vanilla JavaScript only. No build step, no npm dependencies,
+no apps required by the theme code.
+
+## Repository, branch and preview
+
+| Item | Value |
+| --- | --- |
+| GitHub | https://github.com/Harishdevloperx/worktops-assessment |
+| Branch | `main` |
+| Preview | https://worktops-assessment.myshopify.com/?preview_theme_id=189658595513 |
+| Theme ID | `189658595513` |
+| Theme editor | https://worktops-assessment.myshopify.com/admin/themes/189658595513/editor |
+| Local dev server used for testing | `http://127.0.0.1:9292` (`shopify theme dev`) |
+
+The preview URL opens the development theme. The storefront currently has
+password protection enabled, so the reviewer needs the storefront password (or
+the password must be removed under **Online Store → Preferences**) — this is a
+store setting, not a theme limitation. The `127.0.0.1:9292` URL only works while
+that person's own `shopify theme dev` session is running.
 
 ## Stack
 
-Liquid, HTML, CSS and vanilla JavaScript on the Dawn theme. No build step, no
-npm dependencies, no apps required for the theme code itself.
+- Dawn (Online Store 2.0) as the base theme, unmodified except where the
+  assessment required additions.
+- Liquid templates/sections/snippets, plain CSS, vanilla ES modules.
+- Shopify AJAX APIs: `/cart/add.js`, `/cart.js`, `/cart/change.js`, Section
+  Rendering API for facets.
+- Native `Intl`/theme money formatting — no hard-coded currency symbols in code.
 
-## Local setup
+## Installation and setup
+
+### 1. Get the theme running
 
 ```bash
-shopify theme dev --store YOUR-STORE.myshopify.com
+git clone https://github.com/Harishdevloperx/worktops-assessment.git
+cd worktops-assessment
+shopify theme dev --store worktops-assessment.myshopify.com
 ```
 
-1. Assign the `worktop` product template (`templates/product.worktop.json`) to
-   the made-to-measure product.
-2. Create the product options `Thickness` (`20mm`, `30mm`) and `Edge`
-   (`Straight`, `Bullnose`, `Bevelled`) so every combination has a variant.
-3. Give the product at least one image and a vendor.
-4. In the theme editor open the product page → **Worktop configurator** block and
-   choose the pricing model (see below).
+`shopify theme dev` serves the theme on `http://127.0.0.1:9292` and bypasses the
+storefront password gate, which is why it was used for all live testing. To push
+instead of preview: `shopify theme push --unpublished`.
 
-## Task 1 — Made-to-measure ordering
+### 2. Assign the product template
+
+**Shopify Admin → Products →** the made-to-measure product → **Theme template →
+`worktop`** (`templates/product.worktop.json`).
+
+### 3. Create the product options
+
+`Thickness` (`20mm`, `30mm`) and `Edge` (`Straight`, `Bullnose`, `Bevelled`) must
+exist so every combination has a variant. For add-to-cart pricing, add a third
+option for size bands (see *Pricing model*).
+
+### 4. Configure the block
+
+**Theme editor → Product page → Worktop configurator** and choose the pricing
+model, the length/width limits, the area limits and the band option name.
+
+### 5. Optional store data
+
+Metaobject definitions and filters for Colour/Finish (Task 2), child links for
+the mega menu (Task 4) and a product meta description (Task 3) are all Admin
+content, not theme code. Exact steps are in each task section and in
+[`docs/FINAL-QA-REPORT.md`](docs/FINAL-QA-REPORT.md).
+
+## Project architecture
+
+| Path | Responsibility |
+| --- | --- |
+| `layout/theme.liquid` | Head: title, meta description, canonical, robots directive, Open Graph/Twitter, JSON-LD includes, conditional asset loading |
+| `templates/product.worktop.json` | Product template that renders the **Worktop configurator** block (`pricing_model: "band"`, `allow_add_to_cart: true`, `band_option: "Size band"`) and the FAQ block |
+| `snippets/worktop-order.liquid` | Configurator markup; reads product options by position; `rate`/`fixed`/`band` logic; hidden line-item properties |
+| `assets/worktop-order.js` | Area calculation, band resolution, validation, live summary, property writing, AJAX add to cart |
+| `assets/component-worktop.css` | Configurator, price summary, quote panel and cart-guard styling; responsive layout |
+| `snippets/worktop-quote-form.liquid`, `assets/worktop-quote.js` | Quote request: validation, honeypot, live specification summary, specification appended to the message |
+| `assets/worktop-cart-guard.js`, `sections/main-cart-footer.liquid` | Cart-page validation of worktop lines; limits live on the `.worktop-cart-guard` element |
+| `sections/main-collection-product-grid.liquid`, `snippets/facets.liquid`, `assets/facets.js` | Filtering/sorting, Section Rendering API, `history.pushState`, `popstate`, empty state |
+| `snippets/worktop-swatch-input.liquid`, `snippets/metaobject-swatch.liquid`, `snippets/worktop-specs.liquid` | Colour/Finish swatch rendering from metaobjects or native swatches; product spec block |
+| `sections/faq.liquid`, `assets/faq.js` | FAQ accordion markup and keyboard behaviour |
+| `assets/mega-menu.js` | Mega menu disclosure keyboard behaviour |
+| `snippets/product-jsonld.liquid`, `snippets/breadcrumb-jsonld.liquid` | Product/ProductGroup `AggregateOffer` JSON-LD and BreadcrumbList |
+| `docs/` | QA report, requirement audit, Task 5 answers, Lighthouse HTML report |
+
+## Task 1 — Custom-size worktop ordering, validation, cart properties and quote form
 
 Files: `snippets/worktop-order.liquid`, `assets/worktop-order.js`,
 `assets/component-worktop.css`, `snippets/worktop-quote-form.liquid`,
 `assets/worktop-quote.js`, `assets/worktop-cart-guard.js`.
 
-### What the configurator does
+### Configurator
 
-- Thickness and edge radios, generated from the product's real option values.
+- Thickness and edge radios generated from the product's real option values.
   Option positions come from the product, so variants are matched correctly even
   if the option order changes.
 - Options with no available variant are disabled with a visible, non-clickable
   state instead of failing silently at submit.
 - Length and width inputs (default 300–3000 mm, configurable per block).
 - Live area in m² (`length × width ÷ 1,000,000`) and a live price summary.
-- Validation on every input and again on submit:
-  - missing, non-numeric, zero or out-of-range length/width, with a message under
-    the offending field (`aria-invalid`, `aria-describedby`);
-  - minimum and maximum order area (default 0.3–12 m²);
-  - unavailable or out-of-stock thickness/edge combination.
-- Line item properties when a line can be purchased: `Worktop`, thickness, edge,
-  `Length (mm)`, `Width (mm)`, `Area (m²)`. Shopify stores these with the line and
-  they persist into checkout and the order.
-- Accessible summary announcements (`aria-live`) and a labelled error alert.
 
-### Pricing model — why there are two modes
+### Validation
+
+Validated on input and again on submit:
+
+- missing, non-numeric, zero or out-of-range length/width, with a message under
+  the offending field (`aria-invalid`, `aria-describedby`);
+- minimum and maximum order area (default 0.3–12 m²);
+- unavailable or out-of-stock thickness/edge/size combination;
+- a size outside every band — blocked with a message pointing at the quote form.
+
+Announcements use `aria-live`; errors use a labelled alert.
+
+### Line-item properties
+
+When a line can be purchased, Shopify stores these with the line and they persist
+into checkout, the order and the Admin order view: `Worktop`, thickness, edge,
+`Length (mm)`, `Width (mm)`, `Area (m²)`, `Size band`.
+
+### Pricing model — why there are three modes
 
 Shopify charges a cart line's **stored variant price × quantity**. Theme
-JavaScript and line item properties cannot change that. A 600 × 600 mm worktop at
-£250 per m² is 0.36 m², so the correct area price is **£90**, while the cart would
-charge the variant's stored price (£250). Showing £90 and charging £250 is
-misleading, so the block has an explicit `pricing_model` setting:
+JavaScript and line-item properties cannot change that. A 600 × 600 mm worktop at
+$250/m² is 0.36 m², so the area price is **$90**, while the cart would charge the
+variant's stored price (**$250**). Showing $90 and charging $250 is misleading, so
+the block has an explicit `pricing_model` setting:
 
 | Model | Variant price means | Summary | Cart |
 | --- | --- | --- | --- |
@@ -64,86 +139,62 @@ misleading, so the block has an explicit `pricing_model` setting:
 
 `templates/product.worktop.json` ships with `"pricing_model": "band"` and
 `"allow_add_to_cart": true`. While the product has no `Size band` option the block
-**falls back to the quote-only view**: Shopify would otherwise charge the £250
-per-m² variant price for a custom size, so nothing can be added to the cart until
-a correctly priced band variant exists. That is the safe path, not a missing
-feature.
+**falls back to the quote-only view**, because Shopify would otherwise charge the
+per-m² variant price for a custom size. That fallback is the safe path, not a
+missing feature.
 
-### Enable add to cart with size bands
-
-The only way to charge the *right* amount from a theme is to let Shopify charge a
-variant whose stored price already is the price for that size. Size bands do
-that without calculating any price in JavaScript.
+### Enabling add to cart with size bands
 
 1. **Shopify Admin → Products →** the made-to-measure product → **Variants**.
-2. Add a third option named `Size band` (or set `Size band option name` in the
-   block to your own name). Give every value an area range in m², for example
-   `0.3-1`, `1-2`, `2-4`, `4-12`. The theme reads the two numbers in the value.
-3. Set the price of every band variant to the fixed price you charge for the
-   whole band — for example `0.3-1` at £250/m² → £250 for anything up to 1 m².
+2. Add a third option named `Size band` (or set *Size band option name* in the
+   block). Give every value an area range in m², for example `0.3-1`, `1-2`,
+   `2-4`, `4-12`. The theme reads the two numbers in the value.
+3. Set each band variant's price to the fixed price charged for that whole band.
    The theme charges exactly this stored price; it never multiplies or divides it.
 4. **Theme editor → Product page → Worktop configurator**: set *Pricing model* to
-   **Size band price (add to cart)**, tick **Allow add to cart**, and set the
-   *Pricing note* to explain that the price is the fixed price for the size band.
-5. Save. The Add to cart button appears once a band variant matches the entered
-   size; a size outside every band is blocked with a message pointing to the quote
-   form.
+   **Size band price (add to cart)**, tick **Allow add to cart**, and explain in
+   the *Pricing note* that the price is the fixed price for the band.
+5. Save. Add to cart appears once a band variant matches the entered size.
 
-Line item properties on that path are `Worktop`, thickness, edge, `Length (mm)`,
-`Width (mm)`, `Area (m²)` and `Size band`, so the chosen size is visible in the
-cart, at checkout and on the order in Admin.
+Do not use `fixed` or `band` with per-m² variant prices: the cart charges one unit
+at the stored variant price, so a per-m² price becomes a flat charge.
 
-Do not use `fixed` or `band` with per-m² variant prices: the cart charges one
-unit at the stored variant price, so a per-m² price becomes a flat charge.
-`rate` + quote-only stays available as the safe default and needs no variants
-beyond thickness and edge.
+### Quote request flow
+
+`snippets/worktop-quote-form.liquid` + `assets/worktop-quote.js`:
+
+- Name, email, postcode and notes, all labelled with required-field markup.
+- A read-only summary of product, thickness, edge, size and area, filled live from
+  the configurator; hidden fields carry the same values.
+- Client-side validation for required fields, email and postcode format, with
+  inline messages and focus on the first invalid field; Shopify's `contact` form
+  validation still runs server-side for email.
+- Spam deterrent: a visually hidden honeypot plus Shopify's own contact-form
+  handling.
+- Success message on `form.posted_successfully?`; the configurator opens the quote
+  panel and focuses the confirmation after the redirect.
+- On submit a plain-text `Worktop specification` block (product, variant,
+  thickness, edge, size, area) is appended to the message body, so the details
+  reach the store even if Shopify does not include custom `contact[...]` fields in
+  the notification.
+
+Delivery destination is the store's **contact email address** (Settings → Store
+details → Contact information). Theme code cannot verify delivery.
 
 ### Cart guard
 
 `assets/worktop-cart-guard.js` runs on the cart page, reads the cart through the
-AJAX API and validates worktop lines: the length/width must be numeric and inside
-the configured range, the area must be inside the configured range and must match
-`length × width`, and the worktop marker property must be present. Broken lines
-pause the checkout buttons with an accessible explanation and a link back to the
-product.
+AJAX API and validates worktop lines: length/width numeric and inside range, area
+inside range and equal to `length × width`, worktop marker property present.
+Broken lines pause the checkout buttons with an accessible explanation and a link
+back to the product.
 
 Limits are set on `.worktop-cart-guard` in `sections/main-cart-footer.liquid`
-(`data-worktop-min-length`, `data-worktop-max-length`, `data-worktop-min-width`,
-`data-worktop-max-width`, `data-worktop-min-area`, `data-worktop-max-area`) and
-**must match** the configurator block settings.
+(`data-worktop-min-length`, `-max-length`, `-min-width`, `-max-width`,
+`-min-area`, `-max-area`) and **must match** the configurator block settings. Both
+currently read `300/3000/300/3000/0.3/12`.
 
-The guard is a usability safeguard, not server-side enforcement: a buyer can post
-to `/checkout` directly, and accelerated checkout buttons are not intercepted.
-Hard enforcement needs a Cart and Checkout Validation Function.
-
-## Task 2 — Quote request flow
-
-`snippets/worktop-quote-form.liquid` + `assets/worktop-quote.js`
-(+ `assets/worktop-order.js` inside the configurator) provide:
-
-- Name, email, postcode and notes, all with labels and required-field markup.
-- A read-only summary of product, thickness, edge, size and area, filled live
-  from the configurator; hidden fields carry the same values.
-- Client-side validation for required fields, email format and postcode format,
-  with inline messages and focus on the first invalid field; Shopify's own
-  `contact` form validation still runs server-side for email.
-- Spam protection: a visually hidden honeypot plus Shopify's server-side contact
-  form handling. Honeypot blocking is client-side only and is a deterrent, not a
-  security control.
-- Success message on `form.posted_successfully?`; the configurator opens the
-  quote panel and focuses the confirmation after the redirect.
-- Server-side errors from Shopify are rendered with links to the relevant field.
-- On submit the script appends a plain-text `Worktop specification` block
-  (product, variant, thickness, edge, size, area) to the message body, so the
-  details reach the store even if Shopify does not include custom `contact[...]`
-  fields in the notification.
-
-Delivery destination: Shopify sends `contact` form submissions to the store's
-**contact email address** (Settings → Store details → Contact information). That
-address and the store's email notifications must be configured in Shopify Admin;
-theme code cannot verify delivery.
-
-## Task 3 — Collection filtering
+## Task 2 — Collection filtering, Colour/Finish metaobjects, AJAX and URL state
 
 Files: `sections/main-collection-product-grid.liquid`, `snippets/facets.liquid`,
 `snippets/worktop-swatch-input.liquid`, `snippets/metaobject-swatch.liquid`,
@@ -161,62 +212,149 @@ Files: `sections/main-collection-product-grid.liquid`, `snippets/facets.liquid`,
 - Empty results render a dedicated message with a **Clear all filters** link that
   drops the query string.
 
-Admin configuration required:
+### Metaobject configuration (required in Admin)
 
 1. Define metaobject definitions `worktop_colour` and `worktop_finish` with a
    title field plus `hex` (colour) and/or `swatch_image` (file) fields.
 2. Define product metafields `custom.colour` and `custom.finish` as references to
    those definitions and fill them on each product.
-3. Add a `custom.thickness` metafield (for example single line text or a
-   metaobject reference) and enable its product filter.
-4. Enable Colour, Finish and Thickness filters in Search & Discovery; set the
+3. Add a `custom.thickness` metafield (single line text or metaobject reference)
+   and enable its product filter.
+4. Enable Colour, Finish and Thickness filters in **Search & Discovery**; set the
    presentation to swatch for colour/finish (the theme also falls back to
    metaobject swatches for text presentation).
-5. In the collection section set `colour_metaobject_type` / `finish_metaobject_type`
-   if the definition handles differ from the defaults.
+5. In the collection section set `colour_metaobject_type` /
+   `finish_metaobject_type` if the definition handles differ from the defaults.
 
-## Task 4 — UI, accessibility and responsiveness
+Until that data exists the live store exposes only the native Availability and
+Price filters, so the AJAX, URL, history and empty-state behaviour is verified but
+the metaobject swatch path cannot be exercised. See the BLOCKED item in
+[`docs/FINAL-QA-REPORT.md`](docs/FINAL-QA-REPORT.md).
 
-- Configurator, price summary, quote form and cart guard use one neutral showroom
-  palette (white surfaces, grey panels, hairline borders, uppercase micro-labels)
-  and keep Dawn's colour-scheme variables for text and buttons.
-- Layout: the Length and Width fields sit in two equal columns above 750 px and
-  stack below it; the quote name/email row collapses at 480 px; option pills go
-  full width on small screens; price summary padding and type scale down on
-  mobile.
-- Mega menu, mobile drawer and FAQ keep Dawn's native disclosure behaviour,
-  keyboard support and focus states (see `assets/mega-menu.js`, `assets/faq.js`).
-- No horizontal overflow is introduced: all new grids use `minmax(0, 1fr)` and
-  long values use `overflow-wrap: anywhere`.
+## Task 3 — Performance, Lighthouse, SEO and JSON-LD
 
-## Task 5 — Written answers
-
-See `docs/TASK-5-ANSWERS.md`. The source audit is in `docs/ASSESSMENT-AUDIT.md`.
-
-## Task 6 — SEO and performance
+Files: `layout/theme.liquid`, `snippets/product-jsonld.liquid`,
+`snippets/breadcrumb-jsonld.liquid`, `snippets/product-media.liquid`.
 
 - `layout/theme.liquid` outputs a page title, meta description, canonical,
   `noindex, follow` for filtered/tag/search URLs with a clean collection
   canonical, Open Graph/Twitter tags and Organization, BreadcrumbList and Product
   JSON-LD.
 - Product JSON-LD uses `AggregateOffer` so multi-variant price ranges are
-  accurate; it never emits the area estimate as a price.
-- Product media and product cards use responsive `image_url`/`image_tag` markup
-  with `sizes`, width/height attributes (no layout shift) and lazy loading below
-  the fold.
+  accurate (`lowPrice` 250, `highPrice` 280, `offerCount` 24, USD) and never emits
+  the area estimate as a price. A `ProductGroup` block lists one `Product`/`Offer`
+  per variant.
 - Worktop CSS and JS load only where the configurator renders; the cart guard
   loads only on the cart page. New scripts are deferred.
 - One `h1` per template: product title in `main-product`, collection title in
-  `main-collection-banner`, and the section headings use `h2`.
+  `main-collection-banner`; section headings use `h2`.
 
-## Live URLs
+### Measured Lighthouse scores (not a target claim)
 
-| Target | URL |
+Report: [`docs/lighthouse-storefront-product.html`](docs/lighthouse-storefront-product.html)
+— the real product page, mobile emulation, fetch time `2026-12-01T11:44:01Z`.
+
+| Category | Score |
 | --- | --- |
-| Storefront under test | `http://127.0.0.1:9292` (`shopify theme dev`, theme `189658595513`) |
-| Theme preview | `https://worktops-assessment.myshopify.com?preview_theme_id=189658595513` (storefront password required) |
-| Theme editor | `https://worktops-assessment.myshopify.com/admin/themes/189658595513/editor` |
-| GitHub | Not available — this folder is not a Git repository and no remote is configured (see `docs/FINAL-QA-REPORT.md`) |
+| Performance | **63** |
+| Accessibility | **97** |
+| Best Practices | **54** |
+| SEO | **92** |
+
+Measured through the **local `shopify theme dev` proxy**, not a production CDN
+environment: assets are served unminified, there is no HTTP/2 or edge cache, and
+the URL is `http://127.0.0.1`. The transport-related audits (`is-on-https`,
+`server-response-time`, `cache-insight`, `bf-cache`, minification and unused-CSS
+audits) therefore reflect the proxy, not the theme.
+
+The 80+ Lighthouse target is **not claimed as passed**: Performance 63, Best
+Practices 54 and SEO 92 are below 80 on this measurement, and only Accessibility
+(97) is above it. **No verified before/after comparison exists** — no baseline
+report was captured before the theme work, so no improvement is asserted here.
+
+The one genuinely fixable SEO deduction is the missing product meta description
+(see *What still needs manual action*). The `color-contrast` audit is a
+false positive: it flags footer headings inside Dawn's off-screen scroll-reveal
+wrapper at `opacity: 0.01`; at `opacity: 1` the same heading is `rgb(18,18,18)` on
+white (16.8:1). Both are explained audit-by-audit in the QA report.
+
+## Task 4 — Mega-menu, FAQ accessibility and responsive images
+
+- **Mega menu** — `assets/mega-menu.js` implements the disclosure pattern:
+  ArrowDown on `summary` opens the panel and focuses the first link, ArrowUp/
+  ArrowDown move between links, Escape closes and returns focus to the summary,
+  and opening a panel closes any other. The header currently uses
+  `menu_type_desktop: "dropdown"` and `main-menu` has only Home/Catalog/Contact
+  with no child links, so the script was verified in the live page with injected
+  markup and is **not yet a live nav item**.
+- **FAQ** — `sections/faq.liquid` + `assets/faq.js`: `aria-expanded`/
+  `aria-controls`, panels `hidden` when collapsed, click to toggle, ArrowDown/
+  ArrowUp between questions, Escape collapses and keeps focus.
+- **Responsive images** — product media and product cards use `image_url`/
+  `image_tag` with `srcset`, `sizes`, `width` and `height` (no layout shift) and
+  lazy loading below the fold.
+- **Layout** — Length and Width sit in two equal columns above 750 px and stack
+  below it; the quote name/email row collapses at 480 px; option pills go full
+  width on small screens; price summary padding and type scale down on mobile.
+- **Overflow** — new grids use `minmax(0, 1fr)` and long values use
+  `overflow-wrap: anywhere`; the configurator and cart guard were checked at
+  375/768/1024/1440 px.
+- One neutral showroom palette (white surfaces, grey panels, hairline borders,
+  uppercase micro-labels) built on Dawn's colour-scheme variables for text and
+  buttons.
+
+## Task 5 — Written answers
+
+All four assessment questions and answers:
+[`docs/TASK-5-ANSWERS.md`](docs/TASK-5-ANSWERS.md).
+
+1. When to use metaobjects, metafields and tags.
+2. How to migrate to a new theme and roll back.
+3. How to debug a checkout price that differs from the product page.
+4. How to safely bulk-import 200+ products so it can be re-run.
+
+The per-requirement audit is in [`docs/ASSESSMENT-AUDIT.md`](docs/ASSESSMENT-AUDIT.md).
+
+## Security and cart-validation limitations
+
+These are deliberate, documented limits — not claims of enforcement:
+
+- **Prices are never computed for the cart.** Shopify charges the stored variant
+  price × quantity. Band prices must be correct in Admin; the theme only selects
+  the matching variant.
+- **The cart guard is client-side.** A buyer can post to `/checkout` directly, and
+  accelerated checkout buttons are not intercepted. Hard enforcement needs a Cart
+  and Checkout Validation Function.
+- **Line-item properties are not trustworthy for pricing.** They are saved for
+  fulfilment and auditing; anything security-relevant must be validated
+  server-side.
+- **The quote honeypot is a deterrent**, not a security control. Shopify's own
+  contact-form handling and rate limiting do the real filtering.
+- **No secrets in the theme.** `.shopify/` contains only the local dev session
+  record and is ignored by Git; no API tokens, keys or passwords are committed.
+- **Metaobject/metafield data is store-editable**, so swatch colours and labels
+  must be curated in Admin; rendered values are escaped by Liquid.
+
+## Known trade-offs
+
+- **Band pricing is coarse.** `0.3-1` charges one price for anything from 0.3 to
+  1 m², so a 0.36 m² worktop costs the same as a 0.99 m² one. Smaller bands mean
+  more variants; per-m² charging needs quote-only (`rate`) or a checkout function.
+- **Quote-only is the safe default.** Without a `Size band` option the theme
+  intentionally withholds add to cart rather than show a price it cannot charge.
+- **Band option is positional (position 3) but detected, not hard-coded** — the
+  block reads the named option from the product, so renaming still works as long
+  as the configured name matches.
+- **Only the `0.3-1` variants are in stock** on the demo store, so any worktop
+  above 1 m² shows `—` and cannot be added to the cart. That is store data.
+- **JS is dependency-free by design**, so the configurator uses direct DOM code
+  rather than a framework; there is no client-side state persistence across page
+  loads beyond line-item properties.
+- **Metaobject swatches are untested live** because the store has no colour/finish
+  metaobjects or filters configured.
+- **Lighthouse figures are local-proxy figures** and will differ on the published
+  storefront.
+- **Storefront password protection** is still on, so reviewers need the password.
 
 ## Verification performed
 
@@ -227,68 +365,91 @@ Full results, including every blocked item and the exact manual action, are in
 
 ### Live storefront (headless Chrome, real events, real form submit)
 
-| Area | Result |
-| --- | --- |
-| Product page renders `band` mode with the `Size band` option at position 3 | PASS |
-| 600 × 600 mm → 0.36 m², band price $250.00, total $250.00, submit enabled | PASS |
-| Real Add to cart click → one cart line at $250.00 with `Worktop`, `Thickness=20mm`, `Edge=Straight`, `Length (mm)=600`, `Width (mm)=600`, `Area (m²)=0.36`, `Size band=0.3-1` | PASS |
-| Cart page shows the line and the cart guard stays hidden (checkout enabled) | PASS |
-| 30mm + Bullnose → $280 variant and updated properties | PASS |
-| 200 mm length → `aria-invalid`, total `—`, submit disabled | PASS |
-| 0.09 m², 1.44 m² and 9.00 m² sizes → blocked with a message | PASS |
-| Malformed cart line (200 × 600) → guard visible, checkout disabled, `aria-describedby` set | PASS |
-| Valid cart line → guard hidden, checkout enabled | PASS |
-| Cart guard limits equal the configurator limits (300/3000/300/3000/0.3/12) | PASS |
-| Availability filter applies via AJAX, URL updates, back/forward restore state | PASS |
-| Price filter → empty state via AJAX with Clear all filters, no reload | PASS |
-| FAQ: `aria-expanded`, panel visibility, Arrow keys, Escape | PASS |
-| Mega menu script: ArrowDown/ArrowUp, Escape, one panel at a time | PASS (real script, injected markup — store menu has no child links yet) |
-| Responsive images: `srcset`, `sizes`, `width`, `height` | PASS |
-| JSON-LD: Organization, BreadcrumbList, Product (AggregateOffer), ProductGroup | PASS |
-| Canonical and `noindex, follow` on filtered URLs | PASS |
-| Product meta description | **FAIL** — none; product description and SEO description are empty in Admin |
+| Area | Task | Result |
+| --- | --- | --- |
+| Product page renders `band` mode with the `Size band` option at position 3 | 1 | PASS |
+| 600 × 600 mm → 0.36 m², band price $250.00, total $250.00, submit enabled | 1 | PASS |
+| Real Add to cart click → one cart line at $250.00 with `Worktop`, `Thickness=20mm`, `Edge=Straight`, `Length (mm)=600`, `Width (mm)=600`, `Area (m²)=0.36`, `Size band=0.3-1` | 1 | PASS |
+| Cart page shows the line and the cart guard stays hidden (checkout enabled) | 1 | PASS |
+| 30mm + Bullnose → $280 variant and updated properties | 1 | PASS |
+| 200 mm length → `aria-invalid`, total `—`, submit disabled | 1 | PASS |
+| 0.09 m², 1.44 m² and 9.00 m² sizes → blocked with a message | 1 | PASS |
+| Malformed cart line (200 × 600) → guard visible, checkout disabled, `aria-describedby` set | 1 | PASS |
+| Valid cart line → guard hidden, checkout enabled | 1 | PASS |
+| Cart guard limits equal the configurator limits (300/3000/300/3000/0.3/12) | 1 | PASS |
+| Availability filter applies via AJAX, URL updates, back/forward restore state | 2 | PASS |
+| Price filter → empty state via AJAX with Clear all filters, no reload | 2 | PASS |
+| Colour/Finish metaobject filters and swatches | 2 | **BLOCKED** — not configured in the store |
+| FAQ: `aria-expanded`, panel visibility, Arrow keys, Escape | 4 | PASS |
+| Mega menu script: ArrowDown/ArrowUp, Escape, one panel at a time | 4 | PASS (real script, injected markup — store menu has no child links yet) |
+| Responsive images: `srcset`, `sizes`, `width`, `height` | 4 | PASS |
+| JSON-LD: Organization, BreadcrumbList, Product (AggregateOffer), ProductGroup | 3 | PASS |
+| Canonical and `noindex, follow` on filtered URLs | 3 | PASS |
+| Product meta description | 3 | **FAIL** — none; product description and SEO description are empty in Admin |
+| Quote email delivery | 1 | **BLOCKED** — not submitted, to avoid sending real mail |
 
-### Lighthouse
-
-[`docs/lighthouse-storefront-product.html`](docs/lighthouse-storefront-product.html)
-— the actual product page, mobile emulation: Performance **63**, Accessibility
-**97**, Best Practices **54**, SEO **92**. The target is the local `theme dev`
-proxy (unminified assets, no CDN, `http://`), so the transport-related scores are
-not production figures; the report explains each audit, including why the
-`color-contrast` hit is the off-screen reveal animation at `opacity: 0.01` rather
-than a real contrast failure.
+20 of 20 executed checks passed; the two rows above are the unexecuted/failing
+ones and are listed as manual actions.
 
 ### Static checks
 
 - `shopify theme check`: 208 files, 35,015 offenses — 35,006 pre-existing
   `MatchingTranslations` errors in partial `locales/*.json` files and 9
   pre-existing Dawn warnings. **0 issues in any assessment file.**
-- `node --check`: `worktop-order.js`, `worktop-quote.js`, `worktop-cart-guard.js`,
-  `faq.js`, `mega-menu.js`, `facets.js` — all pass.
+- `node --check`: `worktop-order.js`, `worktop-quote.js`,
+  `worktop-cart-guard.js`, `faq.js`, `mega-menu.js`, `facets.js` — all pass.
 - 17/17 JSON files in `templates/`, `config/` and `sections/` parse.
 - Secret scan: no tokens, API keys or private keys; `.shopify/` ignores itself.
 
 ## Submission checklist
 
-- [x] Worktop configurator, Add to Cart, line-item properties and cart validation
-      verified on the live storefront.
-- [x] Collection filter AJAX, URL state, back/forward and empty state verified.
-- [x] FAQ and mega-menu keyboard accessibility verified.
-- [x] Product/Breadcrumb JSON-LD, canonical and robots directives verified on the
-      rendered HTML.
-- [x] Lighthouse run on the real product page and saved to `docs/`.
+- [x] Task 1 — configurator, live area/price, Add to Cart, line-item properties and
+      cart validation verified on the live storefront.
+- [x] Task 2 — filter AJAX, URL state, back/forward and empty state verified;
+      metaobject swatch code present and documented (store data missing).
+- [x] Task 3 — JSON-LD, canonical and robots directives verified on rendered HTML;
+      Lighthouse run on the real product page and saved.
+- [x] Task 4 — FAQ accessibility, mega-menu keyboard behaviour and responsive
+      images verified.
+- [x] Task 5 — all four written answers complete in `docs/TASK-5-ANSWERS.md`.
 - [x] Theme Check, JavaScript syntax and JSON validation run.
-- [x] README, Task 5 answers and this report updated with actual results.
-- [ ] **Store data:** set the `1-2`, `2-4` and `4-12` size-band variants in stock
-      (they are all unavailable, so any worktop above 1 m² cannot be bought) and
-      confirm each band price is the price you intend to charge.
-- [ ] **Meta description:** add one to the product (Products → Search engine
-      listing → Edit) — currently absent.
-- [ ] **Metaobject filters:** create the colour/finish metaobjects and metafields
-      and enable those filters in Search & Discovery.
-- [ ] **Mega menu:** add child links under Catalog in `main-menu`, then set Header
-      → Desktop menu type = Mega menu.
-- [ ] **Quote delivery:** submit the quote form once and confirm the email arrives.
-- [ ] **Storefront password:** remove or share it so the preview URL can be
-      reviewed.
-- [ ] **GitHub:** initialise/point the folder at the repository and push.
+- [x] README, Task 5 answers and QA report updated with actual results.
+- [x] Git repository, `.gitignore` and `origin` remote configured; commits pushed
+      to `main`.
+- [ ] **Stock the 1-2, 2-4 and 4-12 bands** (currently unavailable, so >1 m²
+      cannot be bought) and confirm each band price.
+- [ ] **Add a product meta description** (150–160 characters).
+- [ ] **Create the Colour/Finish metaobjects, metafields and filters.**
+- [ ] **Add child links under Catalog and set Desktop menu type = Mega menu.**
+- [ ] **Submit the quote form once and confirm delivery.**
+- [ ] **Share or remove the storefront password.**
+- [ ] **Run the Rich Results Test** once the product URL is public.
+
+## What still needs manual action
+
+Every item is Admin/store configuration; none requires a theme code change.
+
+1. **Stock the 1–2, 2–4 and 4–12 size-band variants.** Products → the worktop →
+   Variants: turn *Track quantity* off or set inventory above 0 for those 18
+   variants. Currently only the six `0.3-1` variants are available, so a 2400 ×
+   600 mm (1.44 m²) worktop shows `—` with Add to cart disabled.
+2. **Confirm band prices.** `0.3-1` is $250, so a 0.36 m² worktop is charged $250.
+   If $250/m² is the intended rate, band prices must equal their ceilings
+   ($250 / $500 / $1000 / $3000) or the bands must be finer. Not changeable from
+   theme code.
+3. **Add a product meta description** (Products → *Search engine listing* → Edit →
+   Meta description, 150–160 characters). This is the one real SEO FAIL and part
+   of the 92.
+4. **Create the metaobject data for filters:** `worktop_colour` / `worktop_finish`
+   definitions with `hex`/`swatch_image`, `custom.colour` / `custom.finish` product
+   references, then enable those filters in Search & Discovery.
+5. **Make the mega menu live:** Online Store → Navigation → `main-menu`, add child
+   links under Catalog, then Theme editor → Header → Desktop menu type = **Mega
+   menu**.
+6. **Verify quote delivery:** submit the quote form once and confirm the email
+   (with the appended `Worktop specification` block) arrives at the address in
+   Settings → Store details.
+7. **Share the storefront password** (Online Store → Preferences) so the preview
+   URL can be reviewed, or remove password protection for the review window.
+8. **Run the Rich Results Test** on the product URL after the storefront is public;
+   it cannot run against the password-protected or `127.0.0.1` page.

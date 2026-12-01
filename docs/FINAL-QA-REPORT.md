@@ -3,6 +3,7 @@
 Date: 1 December 2026
 Theme: Dawn-based Online Store 2.0 theme in this repository
 Store: `worktops-assessment.myshopify.com`, development theme `189658595513`
+Repository: https://github.com/Harishdevloperx/worktops-assessment, branch `main`
 Tested against: the live storefront rendered by `shopify theme dev` on
 `http://127.0.0.1:9292` (the running development server for that theme).
 
@@ -28,11 +29,11 @@ No result is inferred from source code alone unless the row says so.
 | Task 2 metaobject swatch filters (live) | BLOCKED — not configured in the store (only Availability + Price filters exist) |
 | Task 3 JSON-LD, canonical, robots (live HTML) | PASS — Organization, BreadcrumbList, Product (AggregateOffer), ProductGroup; clean canonical; filtered URLs `noindex, follow` |
 | Task 3 meta description | **FAIL** — product page ships no meta description (no product description/SEO description in Admin) |
-| Task 3 responsive images (live) | PASS — `srcset`, `sizes`, `width`, `height` present |
+| Task 4 responsive images (live) | PASS — `srcset`, `sizes`, `width`, `height` present |
 | Task 4 FAQ accessibility (live) | PASS — `aria-expanded`/`aria-controls`, panels toggle, Arrow keys, Escape |
 | Task 4 mega menu accessibility | PASS for the script (real `mega-menu.js` driven in the live page); BLOCKED as a live nav item — the store menu has no child links |
 | Lighthouse (actual product page) | Completed — Performance 63, Accessibility 97, Best Practices 54, SEO 92 on the local dev proxy (not CDN-backed) |
-| Git commit/push | BLOCKED — the folder was not a Git repository and no GitHub remote is configured |
+| Git commit/push | PASS — commit `b7126f6` is on `origin/main` at https://github.com/Harishdevloperx/worktops-assessment; the documentation correction is committed on top |
 
 ## Environment and access
 
@@ -104,7 +105,7 @@ the native `filter.v.availability` and `filter.v.price` filters — no
 code for metaobject swatches is present and unit-verified previously, but it
 cannot be exercised without that store data.
 
-## Task 3 / 4 — SEO, structured data, accessibility and images
+## Task 3 — Performance, SEO, structured data and JSON-LD
 
 | # | Check | Result | Evidence |
 | --- | --- | --- | --- |
@@ -114,6 +115,15 @@ cannot be exercised without that store data.
 | — | Headings | PASS | exactly one `h1` on the product page |
 | — | Open Graph / Twitter | PASS | `og:title`, `og:type=product`, `og:price:amount=250.00`, `og:url`, `twitter:card` |
 | — | Meta description | **FAIL** | no `<meta name="description">`; `og:description` falls back to the shop name because both the product description and store description are empty |
+
+Lighthouse was run on this page; scores and audit-by-audit explanations are in
+the next section. The 80+ target is not met (see below), and there is no baseline
+report, so no before/after improvement is claimed.
+
+## Task 4 — Mega menu, FAQ accessibility and responsive images
+
+| # | Check | Result | Evidence |
+| --- | --- | --- | --- |
 | 14 | FAQ accordion | PASS | 3 triggers; initial `aria-expanded="false"` with panel `hidden`; click → `true`/visible; ArrowDown moves to the next question, ArrowUp to the previous; Escape collapses and keeps focus |
 | 15 | Header | PASS (finding) | header uses `menu_type_desktop: "dropdown"`, so no `.mega-menu` elements and `mega-menu.js` is not loaded; menu items are Home, Catalog, Contact with no children |
 | 19 | Mega menu script behaviour | PASS (synthetic markup, real script) | with the shipped `mega-menu.js` loaded into the live page: ArrowDown on `summary` opens the panel and focuses the first link, ArrowDown/ArrowUp move between links, Escape closes and returns focus to the summary, and opening a second panel closes the first |
@@ -131,6 +141,13 @@ Target: `http://127.0.0.1:9292/products/quartz-worktop-made-to-measure`
 | Accessibility | 97 |
 | Best Practices | 54 |
 | SEO | 92 |
+
+**Target status: not met.** The assessment target of 80+ is only passed by
+Accessibility (97); Performance 63, Best Practices 54 and SEO 92 are below it. No
+score is rounded up or re-run to reach the target. **No verified before/after
+comparison exists** — no baseline Lighthouse report was captured before the theme
+work, so this report asserts no performance improvement, only these measured
+values.
 
 Read these with the caveat that the target is the local `theme dev` proxy, not
 the production CDN: assets are served unminified, there is no HTTP/2 or edge
@@ -178,32 +195,31 @@ below explain every non-perfect score:
 
 ## BLOCKED items and the exact manual action
 
-1. **GitHub commit/push.** `git status` in the project folder returned
-   `fatal: not a git repository`, and no remote is configured, so no GitHub URL
-   can be produced. Action: give the repository URL (or run
-   `git remote add origin <url>` in this folder), then
-   `git push -u origin main`.
-2. **Public storefront / theme preview.** The host redirects to `/password`.
+The Git item from the first draft is resolved: the project is a Git repository,
+`origin` is https://github.com/Harishdevloperx/worktops-assessment, and `main` is
+pushed. The remaining items are store configuration only.
+
+1. **Public storefront / theme preview.** The host redirects to `/password`.
    Preview link `https://worktops-assessment.myshopify.com?preview_theme_id=189658595513`
    works only with the storefront password. Action: provide the storefront
    password, or remove it under **Online Store → Preferences → Password
    protection** for the review window.
-3. **Metaobject colour/finish filters.** Action: create the
+2. **Metaobject colour/finish filters.** Action: create the
    `worktop_colour` / `worktop_finish` metaobject definitions with `hex` and/or
    `swatch_image`, add `custom.colour` / `custom.finish` product metafield
    references, enable those filters in **Search & Discovery**, and set the
    collection section's metaobject type handles. The theme then renders swatches
    and filters them with the same AJAX/history behaviour verified above.
-4. **Mega menu as a live nav item.** The header currently uses the dropdown
+3. **Mega menu as a live nav item.** The header currently uses the dropdown
    menu. Action: **Online Store → Navigation → main-menu** → add child links under
    Catalog, then **Theme editor → Header → Desktop menu type = Mega menu**. The
    script's keyboard behaviour is already verified (check 19).
-5. **Quote form delivery.** Not submitted, to avoid sending real email from the
+4. **Quote form delivery.** Not submitted, to avoid sending real email from the
    review store without confirmation. Action: submit the quote form once and
    confirm the message (with the appended `Worktop specification` block) reaches
    the address in **Settings → Store details**.
-6. **Rich Results Test.** Requires a publicly reachable product URL; the page is
-   behind the password gate. Run it after item 2 above.
+5. **Rich Results Test.** Requires a publicly reachable product URL; the page is
+   behind the password gate. Run it after item 1 above.
 
 ## Static checks (executed)
 

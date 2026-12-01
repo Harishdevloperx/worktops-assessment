@@ -8,6 +8,10 @@ parsing) **and** live testing of the running `shopify theme dev` storefront on
 submit. Results are in [`FINAL-QA-REPORT.md`](./FINAL-QA-REPORT.md). Items that
 still need Shopify Admin content are marked BLOCKED with the exact action.
 
+Repository: https://github.com/Harishdevloperx/worktops-assessment (branch
+`main`). Preview: https://worktops-assessment.myshopify.com/?preview_theme_id=189658595513
+(theme `189658595513`, storefront password required).
+
 ## Task-by-task status
 
 | Requirement | Where | Status |
@@ -20,18 +24,18 @@ still need Shopify Admin content are marked BLOCKED with the exact action.
 | Task 1: add to cart + properties | `snippets/worktop-order.liquid`, `assets/worktop-order.js` | PASS (live) — a real button click created a cart line carrying `Worktop`, `Thickness`, `Edge`, `Length (mm)`, `Width (mm)`, `Area (m²)` and `Size band`; the cart page renders them. |
 | Task 1: cart integrity | `assets/worktop-cart-guard.js` | PASS (live) — a malformed 200 × 600 line paused checkout with an accessible message and update link; a valid line restored checkout. Guard and configurator limits match. Client-side only; hard enforcement needs a Cart and Checkout Validation Function. |
 | Task 1: quote form | `snippets/worktop-quote-form.liquid`, `assets/worktop-quote.js` | BLOCKED (delivery) — client validation, honeypot and specification appending were verified earlier; email delivery needs one real submission. |
+| Task 2: AJAX, URL, back/forward, pagination | `assets/facets.js`, `sections/main-collection-product-grid.liquid` | PASS (live) — filtering updates with no reload, pushes the URL, and back/forward restore state without a reload. |
+| Task 2: empty state | `sections/main-collection-product-grid.liquid` | PASS (live) — "No worktops match every filter you have chosen." with a Clear all filters link, `0 of 1 product`, via AJAX and server-rendered. |
 | Task 2: colour/finish metaobjects | `snippets/worktop-specs.liquid`, `snippets/metaobject-swatch.liquid` | BLOCKED — definitions and product references are not configured in the store. |
 | Task 2: native filters and swatches | `snippets/facets.liquid`, `snippets/worktop-swatch-input.liquid` | PARTIAL — swatch code present; the store exposes only native Availability and Price filters, so swatch rendering cannot be exercised. |
-| Task 2: AJAX, URL, back/forward, pagination | `assets/facets.js` | PASS (live) — filtering updates with no reload, pushes the URL, and back/forward restore state without a reload. |
-| Task 2: empty state | `sections/main-collection-product-grid.liquid` | PASS (live) — "No worktops match every filter you have chosen." with a Clear all filters link, `0 of 1 product`, via AJAX and server-rendered. |
-| Task 3: responsive images/lazy loading | `snippets/product-media.liquid`, `snippets/card-product.liquid` | PASS (live) — `srcset`, `sizes`, `width` and `height` on the rendered product image. |
 | Task 3: JSON-LD, canonical, noindex | `snippets/product-jsonld.liquid`, `snippets/breadcrumb-jsonld.liquid`, `layout/theme.liquid` | PASS (live HTML) — Organization, BreadcrumbList, Product (AggregateOffer) and ProductGroup; clean canonical; `noindex, follow` on filtered collection URLs. |
 | Task 3: meta description | `layout/theme.liquid`, Admin product data | **FAIL** — the product page emits no meta description because the product has no description or SEO description. Fix in Admin. |
 | Task 3: H1 hierarchy | `sections/main-product.liquid`, `sections/main-collection-banner.liquid` | PASS (live) — one `h1` on the product page. |
+| Task 3: performance | `layout/theme.liquid`, conditional section assets | Lighthouse completed on the real product page: 63 / 97 / 54 / 92 on the local dev proxy. Transport audits are proxy artifacts; meta description is the real gap. 80+ target not met for Performance, Best Practices and SEO; no baseline report exists. |
+| Task 4: responsive images/lazy loading | `snippets/product-media.liquid`, `snippets/card-product.liquid` | PASS (live) — `srcset`, `sizes`, `width` and `height` on the rendered product image. |
 | Task 4: configurator/quote/cart UI | `assets/component-worktop.css`, `assets/template-collection.css` | Verified earlier at 375/768/1024/1440 px (two columns above 750 px, stacked below, no overflow). Not re-measured in this session. |
 | Task 4: mega menu, drawer, FAQ | `assets/mega-menu.js`, `assets/faq.js`, `sections/faq.liquid` | FAQ PASS (live): `aria-expanded`, panel visibility, Arrow keys, Escape. Mega menu script PASS (real script, injected markup); live nav BLOCKED because `main-menu` has no child links and the header uses the dropdown type. |
-| Task 5: written answers | `docs/TASK-5-ANSWERS.md` | PASS — answer 3 now documents the `rate`/`fixed`/`band` models and the live price agreement. |
-| Task 6: performance | `layout/theme.liquid`, conditional section assets | Lighthouse completed on the real product page: 63 / 97 / 54 / 92 on the local dev proxy. Transport audits are proxy artifacts; meta description is the real gap. |
+| Task 5: written answers | `docs/TASK-5-ANSWERS.md` | PASS — all four questions answered; answer 3 documents the `rate`/`fixed`/`band` models and the live price agreement. |
 
 ## Highest-priority remaining items
 
@@ -44,8 +48,7 @@ still need Shopify Admin content are marked BLOCKED with the exact action.
 4. **Metaobject colour/finish data and Search & Discovery filters.**
 5. **Mega menu content**: child links under Catalog, then Header → Mega menu.
 6. **Quote form delivery** and **Rich Results Test** (needs a public URL).
-7. **Storefront password** for reviewer access, and **GitHub remote** for the
-   commit/push.
+7. **Storefront password** for reviewer access.
 
 ## Notes
 
@@ -54,5 +57,5 @@ still need Shopify Admin content are marked BLOCKED with the exact action.
   any issue.
 - There is no `package.json`, so there is no `npm test`; JavaScript was checked
   with `node --check` and the behaviour with live browser runs.
-- The project folder is not a Git repository and has no remote, so no GitHub URL
-  can be produced from this session.
+- The repository is initialised, committed and pushed to
+  https://github.com/Harishdevloperx/worktops-assessment on `main`.
