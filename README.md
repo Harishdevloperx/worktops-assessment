@@ -311,6 +311,36 @@ Screenshot: [`docs/lighthouse-homepage-mobile.png`](docs/lighthouse-homepage-mob
 Metrics shown in the same run: First Contentful Paint 2.3 s, Largest Contentful
 Paint 2.3 s.
 
+#### Homepage — Mobile (latest public storefront run)
+
+Latest Chrome DevTools Lighthouse test captured on 2026-12-01 at approximately 20:12.
+
+| Category | Score |
+|---|---:|
+| Performance | **94** |
+| Accessibility | **97** |
+| Best Practices | **96** |
+| SEO | **92** |
+
+This is a separate run on the public storefront and is not presented as a direct before/after comparison with the earlier development-proxy test.
+
+Screenshot: `docs/Screenshot 2026-12-01 201324.png`
+
+#### Quartz Worktops Collection — Mobile
+
+Latest Chrome DevTools Lighthouse run captured on 2026-12-01.
+
+| Category | Score |
+|---|---:|
+| Performance | **85** |
+| Accessibility | **96** |
+| Best Practices | **96** |
+| SEO | **92** |
+
+Screenshot: `docs/lighthouse-collection-mobile.png`
+
+Three products were visible in the collection during testing.
+
 #### Product page — Mobile (local dev proxy)
 
 Report: [`docs/lighthouse-storefront-product.html`](docs/lighthouse-storefront-product.html)
