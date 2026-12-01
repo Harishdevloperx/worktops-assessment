@@ -1,0 +1,79 @@
+{% doc %}
+  Renders a facet filter checkbox as a swatch, resolving the swatch from the
+  filter value's native swatch first and then from a metaobject definition.
+
+  Mirrors `swatch-input` so filter markup, form association and accessibility
+  stay identical to the rest of the theme. When neither source yields a
+  swatch, the Dawn "unavailable" swatch is shown instead.
+
+  @param {string} id - A unique ID for the input.
+  @param {string} name - The input name.
+  @param {string} value - The input value and label title.
+  @param {swatch} swatch - The swatch configured on the filter value.
+  @param {string} product_form_id - The ID of the form associated with the input.
+  @param {string} [filter_label] - The filter group label, used to pick the matching metaobject type.
+  @param {string} [colour_metaobject_type] - Metaobject definition handle used for the Colour filter.
+  @param {string} [finish_metaobject_type] - Metaobject definition handle used for the Finish filter.
+  @param {string} [type] - The input type. Accepts `radio` or `checkbox`; defaults to `radio`.
+  @param {boolean} [checked] - Whether the input is checked. Defaults to false.
+  @param {boolean} [disabled] - Whether the input is disabled. Defaults to false.
+  @param {string} [shape] - The swatch shape. Accepts `circle` or `square`; defaults to `circle`.
+  @param {string} [help_text] - Additional content rendered inside the label. Defaults to blank.
+
+  @example
+  {% render 'worktop-swatch-input',
+    id: input_id,
+    type: 'checkbox',
+    name: value.param_name,
+    value: value.value,
+    swatch: value.swatch,
+    filter_label: filter.label,
+    colour_metaobject_type: colour_metaobject_type,
+    product_form_id: 'FacetFiltersForm',
+    checked: value.active
+  %}
+{% enddoc %}
+
+{%- liquid
+  assign filter_label_downcase = filter_label | downcase
+  assign metaobject_type = blank
+  if filter_label_downcase == 'colour' or filter_label_downcase == 'color'
+    assign metaobject_type = colour_metaobject_type
+  elsif filter_label_downcase == 'finish'
+    assign metaobject_type = finish_metaobject_type
+  endif
+-%}
+
+<input
+  type="{{ type | default: 'radio' }}"
+  id="{{ id }}"
+  name="{{ name | escape }}"
+  value="{{ value }}"
+  form="{{ product_form_id }}"
+  class="swatch-input__input"
+  {% if checked %}
+    checked
+  {% endif %}
+  {% if disabled %}
+    disabled
+  {% endif %}
+>
+<label
+  for="{{ id }}"
+  title="{{ value }}"
+  class="swatch-input__label{% if shape == 'square' %} swatch-input__label--square{% endif %}"
+>
+  {%- if swatch.image or swatch.color -%}
+    {% render 'swatch', swatch: swatch, shape: shape %}
+  {%- else -%}
+    {%- capture metaobject_swatch -%}
+      {%- render 'metaobject-swatch', label: value, metaobject_type: metaobject_type, shape: shape -%}
+    {%- endcapture -%}
+    {%- if metaobject_swatch != blank -%}
+      {{ metaobject_swatch }}
+    {%- else -%}
+      {% render 'swatch', swatch: swatch, shape: shape %}
+    {%- endif -%}
+  {%- endif -%}
+  {{ help_text }}
+</label>

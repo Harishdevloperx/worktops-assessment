@@ -1,0 +1,56 @@
+{% doc %}
+  Renders the Colour and Finish metaobject references attached to a worktop
+  product (`product.metafields.custom.colour` and `.finish`).
+
+  Swatch colour comes from the metaobject's `hex` field, falling back to a
+  `swatch_image` file field. Nothing renders when neither metafield is set, so
+  non-worktop products are unaffected.
+
+  @param {product} product - The product whose metafield references are shown.
+
+  @example
+  {% render 'worktop-specs', product: product %}
+{% enddoc %}
+
+{%- liquid
+  assign colour = product.metafields.custom.colour.value
+  assign finish = product.metafields.custom.finish.value
+  assign colour_title = colour.title.value | default: colour.title
+  assign finish_title = finish.title.value | default: finish.title
+  assign colour_hex = colour.hex.value | default: colour.hex
+  assign colour_image = colour.swatch_image.value | default: colour.swatch_image
+  assign colour_label = colour_title | default: colour.handle
+  assign finish_label = finish_title | default: finish.handle
+-%}
+
+{%- if colour != blank or finish != blank -%}
+  <dl class="worktop-order__specs">
+    {%- if colour != blank -%}
+      <div class="worktop-order__spec">
+        <dt class="worktop-order__spec-term">Colour</dt>
+        <dd class="worktop-order__spec-value">
+          {%- if colour_hex != blank -%}
+            <span
+              class="worktop-order__spec-swatch"
+              style="--worktop-spec-color: {{ colour_hex }};"
+              aria-hidden="true"
+            ></span>
+          {%- elsif colour_image != blank -%}
+            <span
+              class="worktop-order__spec-swatch"
+              style="--worktop-spec-color: url({{ colour_image | image_url: width: 40 }});"
+              aria-hidden="true"
+            ></span>
+          {%- endif -%}
+          {{ colour_label | escape }}
+        </dd>
+      </div>
+    {%- endif -%}
+    {%- if finish != blank -%}
+      <div class="worktop-order__spec">
+        <dt class="worktop-order__spec-term">Finish</dt>
+        <dd class="worktop-order__spec-value">{{ finish_label | escape }}</dd>
+      </div>
+    {%- endif -%}
+  </dl>
+{%- endif -%}

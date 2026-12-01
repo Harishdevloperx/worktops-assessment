@@ -1,0 +1,60 @@
+{% doc %}
+  Renders Product structured data (JSON-LD) for the current product.
+
+  Uses an AggregateOffer so multi-variant products (thickness / edge) report
+  their real price range instead of a single misleading price. Only prices and
+  availability that Shopify actually knows are emitted; nothing is invented.
+
+  @param {product} product - The product to describe.
+
+  @example
+  {% render 'product-jsonld', product: product %}
+{% enddoc %}
+
+{%- liquid
+  assign json_description = product.description | strip_html | strip | truncate: 5000
+  assign json_url = shop.url | append: product.url
+  assign variant_prices = product.variants | map: 'price' | sort
+  assign low_price = variant_prices.first | divided_by: 100.0
+  assign high_price = variant_prices.last | divided_by: 100.0
+  assign offer_count = product.variants.size
+  assign json_image = product.featured_media.preview_image
+  if product.available
+    assign availability = 'https://schema.org/InStock'
+  else
+    assign availability = 'https://schema.org/OutOfStock'
+  endif
+-%}
+
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "name": {{ product.title | json }},
+    "url": {{ json_url | json }},
+    {%- if json_description != blank %}
+    "description": {{ json_description | json }},
+    {%- endif %}
+    {%- if json_image != blank %}
+    "image": [{{ json_image | image_url: width: 1200 | prepend: 'https:' | json }}],
+    {%- endif %}
+    {%- if product.vendor != blank %}
+    "brand": {
+      "@type": "Brand",
+      "name": {{ product.vendor | json }}
+    },
+    {%- endif %}
+    {%- if product.selected_or_first_available_variant.sku != blank %}
+    "sku": {{ product.selected_or_first_available_variant.sku | json }},
+    {%- endif %}
+    "offers": {
+      "@type": "AggregateOffer",
+      "priceCurrency": {{ cart.currency.iso_code | json }},
+      "lowPrice": {{ low_price | json }},
+      "highPrice": {{ high_price | json }},
+      "offerCount": {{ offer_count | json }},
+      "availability": {{ availability | json }},
+      "url": {{ json_url | json }}
+    }
+  }
+</script>

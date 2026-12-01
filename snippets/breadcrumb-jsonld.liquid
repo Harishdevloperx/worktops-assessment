@@ -1,0 +1,102 @@
+{% doc %}
+  Renders BreadcrumbList structured data (JSON-LD) for the current page.
+
+  The trail mirrors the visible hierarchy Shopify exposes: home, then the
+  parent collection for products, then the current resource. It is skipped on
+  the home page and on filtered collection URLs, which are already marked
+  `noindex, follow`.
+
+  @example
+  {% render 'breadcrumb-jsonld' %}
+{% enddoc %}
+
+{%- liquid
+  assign show_breadcrumbs = true
+  if request.page_type == 'index' or current_tags
+    assign show_breadcrumbs = false
+  endif
+
+  comment
+    Only emit a trail on pages that have a real hierarchy. Cart, search,
+    404 and password pages would otherwise emit a single "Home" entry.
+  endcomment
+  unless request.page_type == 'product' or request.page_type == 'collection' or request.page_type == 'page' or request.page_type == 'article' or request.page_type == 'blog'
+    assign show_breadcrumbs = false
+  endunless
+-%}
+
+{%- if show_breadcrumbs -%}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": {{ shop.url | json }}
+        }
+        {%- case request.page_type -%}
+          {%- when 'product' -%}
+            {%- assign parent_collection = product.collections.first -%}
+            {%- if parent_collection -%}
+              ,{
+                "@type": "ListItem",
+                "position": 2,
+                "name": {{ parent_collection.title | json }},
+                "item": {{ shop.url | append: parent_collection.url | json }}
+              },
+              {
+                "@type": "ListItem",
+                "position": 3,
+                "name": {{ product.title | json }},
+                "item": {{ shop.url | append: product.url | json }}
+              }
+            {%- else -%}
+              ,{
+                "@type": "ListItem",
+                "position": 2,
+                "name": {{ product.title | json }},
+                "item": {{ shop.url | append: product.url | json }}
+              }
+            {%- endif -%}
+          {%- when 'collection' -%}
+            ,{
+              "@type": "ListItem",
+              "position": 2,
+              "name": {{ collection.title | json }},
+              "item": {{ shop.url | append: collection.url | json }}
+            }
+          {%- when 'page' -%}
+            ,{
+              "@type": "ListItem",
+              "position": 2,
+              "name": {{ page.title | json }},
+              "item": {{ shop.url | append: page.url | json }}
+            }
+          {%- when 'article' -%}
+            ,{
+              "@type": "ListItem",
+              "position": 2,
+              "name": {{ blog.title | json }},
+              "item": {{ shop.url | append: blog.url | json }}
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": {{ article.title | json }},
+              "item": {{ shop.url | append: article.url | json }}
+            }
+          {%- when 'blog' -%}
+            ,{
+              "@type": "ListItem",
+              "position": 2,
+              "name": {{ blog.title | json }},
+              "item": {{ shop.url | append: blog.url | json }}
+            }
+        {%- endcase -%}
+      ]
+    }
+  </script>
+{%- endif -%}

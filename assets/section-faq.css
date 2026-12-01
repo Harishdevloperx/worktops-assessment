@@ -1,0 +1,110 @@
+.faq-section__heading {
+  margin-block: 0 2.4rem;
+}
+
+.faq-section__items {
+  border-top: 0.1rem solid rgba(var(--color-foreground), 0.15);
+}
+
+.faq-section__item {
+  border-bottom: 0.1rem solid rgba(var(--color-foreground), 0.15);
+}
+
+.faq-section__question {
+  margin: 0;
+}
+
+.faq-section__trigger {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: rgb(var(--color-foreground));
+  cursor: pointer;
+  display: flex;
+  font-family: inherit;
+  font-size: 1.5rem;
+  font-weight: var(--font-body-weight-bold);
+  gap: 1.6rem;
+  justify-content: space-between;
+  line-height: 1.4;
+  padding: 1.6rem 0;
+  text-align: left;
+  width: 100%;
+}
+
+.faq-section__trigger:hover .faq-section__trigger-text {
+  text-decoration: underline;
+  text-underline-offset: 0.3rem;
+}
+
+.faq-section__trigger:focus-visible {
+  outline: 0.2rem solid rgba(var(--color-foreground), 0.9);
+  outline-offset: 0.3rem;
+}
+
+.faq-section__trigger-text {
+  flex: 1;
+}
+
+.faq-section__icon {
+  flex-shrink: 0;
+  height: 1.2rem;
+  position: relative;
+  width: 1.2rem;
+}
+
+.faq-section__icon::before,
+.faq-section__icon::after {
+  background-color: currentColor;
+  content: '';
+  height: 0.15rem;
+  left: 0;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  transition: transform var(--duration-short) ease;
+  width: 100%;
+}
+
+.faq-section__icon::after {
+  transform: translateY(-50%) rotate(90deg);
+}
+
+.faq-section__item--open .faq-section__icon::after {
+  transform: translateY(-50%) rotate(0deg);
+}
+
+.faq-section__panel {
+  padding-bottom: 1.6rem;
+}
+
+.faq-section__panel[hidden] {
+  display: none;
+}
+
+.faq-section__panel-inner {
+  color: rgba(var(--color-foreground), 0.75);
+  max-width: 80rem;
+}
+
+.faq-section__panel-inner > *:first-child {
+  margin-top: 0;
+}
+
+.faq-section__panel-inner > *:last-child {
+  margin-bottom: 0;
+}
+
+@media screen and (min-width: 750px) {
+  .faq-section__trigger {
+    font-size: 1.6rem;
+    padding-block: 1.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faq-section__icon::before,
+  .faq-section__icon::after {
+    transition: none;
+  }
+}

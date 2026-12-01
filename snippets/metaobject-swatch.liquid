@@ -1,0 +1,51 @@
+{% doc %}
+  Renders a colour swatch for a filter value, falling back to a metaobject
+  entry when the filter value has no native swatch configured.
+
+  The merchant stores colours in a metaobject definition (for example
+  `worktop_colour`) with a `hex` colour field and an optional `swatch_image`
+  file field, and uses the metaobject's title as the filter value. This keeps
+  colour data in one place and reuses it across filters, product pages and
+  documentation.
+
+  @param {string} label - The filter value to match against metaobject titles.
+  @param {string} metaobject_type - The metaobject definition handle to search.
+  @param {string} [shape] - The swatch shape. Accepts `circle` or `square`; defaults to `circle`.
+
+  @example
+  {% render 'metaobject-swatch', label: value.value, metaobject_type: 'worktop_colour' %}
+{% enddoc %}
+
+{%- liquid
+  assign swatch_color = blank
+  assign swatch_image = blank
+
+  if metaobject_type != blank and label != blank
+    assign label_downcase = label | downcase | strip
+    assign entries = shop.metaobjects[metaobject_type].values
+
+    for entry in entries
+      assign entry_title = entry.title.value | default: entry.title
+      assign entry_title_downcase = entry_title | downcase | strip
+      if entry_title_downcase == label_downcase
+        assign swatch_color = entry.hex.value | default: entry.hex
+        assign swatch_image = entry.swatch_image.value | default: entry.swatch_image
+        break
+      endif
+    endfor
+  endif
+-%}
+
+{%- if swatch_color != blank -%}
+  <span
+    class="swatch metaobject-swatch{% if shape == 'square' %} swatch--square{% endif %}"
+    style="--swatch--background: {{ swatch_color }};"
+    aria-hidden="true"
+  ></span>
+{%- elsif swatch_image != blank -%}
+  <span
+    class="swatch metaobject-swatch{% if shape == 'square' %} swatch--square{% endif %}"
+    style="--swatch--background: url({{ swatch_image | image_url: width: 50 }});"
+    aria-hidden="true"
+  ></span>
+{%- endif -%}

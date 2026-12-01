@@ -1,0 +1,398 @@
+{% doc %}
+  Renders the made-to-measure worktop configurator: thickness/edge selection,
+  millimetre dimensions, live area calculation, price summary, line item
+  properties and the quote request form.
+
+  Pricing models (`block.settings.pricing_model`):
+
+  - `rate` (default): the product variant price is a price per m². The summary
+    shows an area-based *estimate* and the product cannot be added to the cart,
+    because Shopify would charge the variant's stored price rather than the
+    estimate. Customers request a fixed price through the quote form.
+  - `fixed`: the variant price is the amount Shopify actually charges. The
+    summary shows that real price, add to cart is available, and the configured
+    dimensions are saved as line item properties.
+  - `band`: the product has a third option whose values are area ranges (for
+    example `0.3-1`, `1-2`). The variant whose band contains the entered area is
+    selected and Shopify charges that variant's stored price, so add to cart is
+    available while the price still comes from Shopify rather than JavaScript.
+    The chosen band, thickness, edge, length, width and area are saved as line
+    item properties.
+
+  Rendered by the `worktop_order` block in `sections/main-product.liquid`.
+
+  @param {product} product - The worktop product.
+  @param {block} block - The worktop_order block providing settings and attributes.
+  @param {section} section - The parent section, used to namespace ids.
+  @param {string} product_form_id - The product form id supplied by main-product.
+
+  @example
+  {% render 'worktop-order', product: product, block: block, section: section, product_form_id: product_form_id %}
+{% enddoc %}
+
+{{ 'component-worktop.css' | asset_url | stylesheet_tag }}
+
+{%- liquid
+  assign thickness_name = block.settings.thickness_option | default: 'Thickness'
+  assign edge_name = block.settings.edge_option | default: 'Edge'
+  assign thickness_name_down = thickness_name | downcase
+  assign edge_name_down = edge_name | downcase
+
+  assign thickness_position = 0
+  assign edge_position = 0
+  assign thickness_values = product.options_with_values[0].values
+  assign edge_values = blank
+
+  for option in product.options_with_values
+    assign option_name_down = option.name | downcase
+    if option_name_down == thickness_name_down
+      assign thickness_position = option.position
+      assign thickness_values = option.values
+    elsif option_name_down == edge_name_down
+      assign edge_position = option.position
+      assign edge_values = option.values
+    endif
+  endfor
+
+  comment
+    Fall back to the first two product options when the configured option names
+    are not present, so the block still works on a simple two-option product.
+  endcomment
+  if thickness_position == 0 and product.options_with_values.size > 0
+    assign thickness_position = 1
+    assign thickness_values = product.options_with_values[0].values
+  endif
+  if edge_position == 0 and product.options_with_values.size > 1
+    assign edge_position = 2
+    assign edge_values = product.options_with_values[1].values
+  endif
+
+  assign min_length = block.settings.min_length | default: 300
+  assign max_length = block.settings.max_length | default: 3000
+  assign min_width = block.settings.min_width | default: 300
+  assign max_width = block.settings.max_width | default: 3000
+  assign min_area = block.settings.min_area | default: 0.3
+  assign max_area = block.settings.max_area | default: 12
+  assign unit_label = block.settings.unit_label | default: 'm²'
+  assign initial_variant = product.selected_or_first_available_variant
+  assign form_id = product_form_id | append: '-worktop'
+  assign quote_heading = block.settings.quote_heading | default: 'Prefer an exact price? Request a quote'
+
+  assign pricing_model = block.settings.pricing_model | default: 'rate'
+  assign band_name = block.settings.band_option | default: 'Size band'
+  assign band_name_down = band_name | downcase
+  assign band_position = 0
+
+  if pricing_model == 'band'
+    for option in product.options_with_values
+      assign option_name_down = option.name | downcase
+      if option_name_down == band_name_down
+        assign band_position = option.position
+      endif
+    endfor
+  endif
+
+  comment
+    A size band model needs the band option to exist. Without it there is no
+    correct price to charge, so the block falls back to the quote-only view.
+  endcomment
+  assign band_model = false
+  if pricing_model == 'band' and band_position > 0
+    assign band_model = true
+  endif
+
+  assign effective_model = pricing_model
+  if pricing_model == 'band' and band_model == false
+    assign effective_model = 'rate'
+  endif
+
+  assign rate_model = true
+  if effective_model == 'fixed' or band_model
+    assign rate_model = false
+  endif
+
+  assign can_purchase = false
+  if band_model and block.settings.allow_add_to_cart
+    assign can_purchase = true
+  elsif effective_model == 'fixed' and block.settings.allow_add_to_cart
+    assign can_purchase = true
+  endif
+-%}
+
+<worktop-order
+  class="worktop-order"
+  data-worktop-min-length="{{ min_length }}"
+  data-worktop-max-length="{{ max_length }}"
+  data-worktop-min-width="{{ min_width }}"
+  data-worktop-max-width="{{ max_width }}"
+  data-worktop-min-area="{{ min_area }}"
+  data-worktop-max-area="{{ max_area }}"
+  data-worktop-unit="{{ unit_label | escape }}"
+  data-worktop-currency="{{ cart.currency.iso_code }}"
+  data-worktop-locale="{{ request.locale.iso_code }}"
+  data-worktop-pricing-model="{{ effective_model }}"
+  data-worktop-band-position="{{ band_position }}"
+  data-worktop-product-title="{{ product.title | escape }}"
+  {{ block.shopify_attributes }}
+>
+  <script type="application/json" data-worktop-variants>
+    [
+      {%- for variant in product.variants -%}
+        {
+          "id": {{ variant.id }},
+          "available": {{ variant.available }},
+          "price": {{ variant.price }},
+          "title": {{ variant.title | json }},
+          "option1": {{ variant.option1 | json }},
+          "option2": {{ variant.option2 | json }},
+          "option3": {{ variant.option3 | json }}
+        }{% unless forloop.last %},{% endunless %}
+      {%- endfor -%}
+    ]
+  </script>
+  <script type="application/json" data-worktop-options>
+    {
+      "thickness": {{ thickness_position }},
+      "edge": {{ edge_position }}
+    }
+  </script>
+
+  <div class="worktop-order__specs-row">
+    {% render 'worktop-specs', product: product %}
+    <p class="worktop-order__eyebrow">Made to measure</p>
+  </div>
+
+  {%- if thickness_values != blank -%}
+    <fieldset class="worktop-order__fieldset">
+      <legend class="worktop-order__legend">{{ thickness_name | escape }}</legend>
+      <div class="worktop-order__pills">
+        {%- for value in thickness_values -%}
+          {%- assign input_id = 'WorktopThickness-' | append: section.id | append: '-' | append: forloop.index -%}
+          <input
+            type="radio"
+            class="worktop-order__radio visually-hidden"
+            id="{{ input_id }}"
+            name="worktop-thickness-{{ section.id }}"
+            value="{{ value | escape }}"
+            data-worktop-input="thickness"
+            {% if forloop.first %}
+              checked
+            {% endif %}
+          >
+          <label class="worktop-order__pill" for="{{ input_id }}">{{ value | escape }}</label>
+        {%- endfor -%}
+      </div>
+    </fieldset>
+  {%- endif -%}
+
+  {%- if edge_values != blank -%}
+    <fieldset class="worktop-order__fieldset">
+      <legend class="worktop-order__legend">{{ edge_name | escape }}</legend>
+      <div class="worktop-order__pills">
+        {%- for value in edge_values -%}
+          {%- assign input_id = 'WorktopEdge-' | append: section.id | append: '-' | append: forloop.index -%}
+          <input
+            type="radio"
+            class="worktop-order__radio visually-hidden"
+            id="{{ input_id }}"
+            name="worktop-edge-{{ section.id }}"
+            value="{{ value | escape }}"
+            data-worktop-input="edge"
+            {% if forloop.first %}
+              checked
+            {% endif %}
+          >
+          <label class="worktop-order__pill" for="{{ input_id }}">{{ value | escape }}</label>
+        {%- endfor -%}
+      </div>
+    </fieldset>
+  {%- endif -%}
+
+  <div class="worktop-order__dimensions">
+    <div class="worktop-order__field">
+      <label class="worktop-order__field-label" for="WorktopLength-{{ section.id }}">
+        Length <span class="worktop-order__unit">(mm)</span>
+      </label>
+      <div class="field worktop-order__input-wrap">
+        <input
+          class="field__input worktop-order__input"
+          type="number"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          id="WorktopLength-{{ section.id }}"
+          min="{{ min_length }}"
+          max="{{ max_length }}"
+          step="1"
+          placeholder="2400"
+          required
+          data-worktop-input="length"
+          aria-describedby="WorktopLengthError-{{ section.id }} WorktopLengthHint-{{ section.id }}"
+        >
+        <span class="worktop-order__input-suffix" aria-hidden="true">mm</span>
+      </div>
+      <p
+        class="worktop-order__field-error"
+        id="WorktopLengthError-{{ section.id }}"
+        data-worktop-error="length"
+        hidden
+      ></p>
+      <small class="worktop-order__hint" id="WorktopLengthHint-{{ section.id }}">
+        {{ min_length }}–{{ max_length }} mm
+      </small>
+    </div>
+
+    <div class="worktop-order__field">
+      <label class="worktop-order__field-label" for="WorktopWidth-{{ section.id }}">
+        Width <span class="worktop-order__unit">(mm)</span>
+      </label>
+      <div class="field worktop-order__input-wrap">
+        <input
+          class="field__input worktop-order__input"
+          type="number"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          id="WorktopWidth-{{ section.id }}"
+          min="{{ min_width }}"
+          max="{{ max_width }}"
+          step="1"
+          placeholder="600"
+          required
+          data-worktop-input="width"
+          aria-describedby="WorktopWidthError-{{ section.id }} WorktopWidthHint-{{ section.id }}"
+        >
+        <span class="worktop-order__input-suffix" aria-hidden="true">mm</span>
+      </div>
+      <p
+        class="worktop-order__field-error"
+        id="WorktopWidthError-{{ section.id }}"
+        data-worktop-error="width"
+        hidden
+      ></p>
+      <small class="worktop-order__hint" id="WorktopWidthHint-{{ section.id }}">
+        {{ min_width }}–{{ max_width }} mm
+      </small>
+    </div>
+  </div>
+
+  <p class="worktop-order__error" id="WorktopError-{{ section.id }}" role="alert" hidden></p>
+
+  <div class="worktop-order__summary">
+    <dl class="worktop-order__breakdown">
+      <div class="worktop-order__row">
+        <dt>Area</dt>
+        <dd data-worktop-area>0.00 {{ unit_label }}</dd>
+      </div>
+      <div class="worktop-order__row">
+        <dt>
+          {%- if rate_model -%}
+            Rate
+          {%- elsif band_model -%}
+            Band price
+          {%- else -%}
+            Unit price
+          {%- endif -%}
+        </dt>
+        <dd data-worktop-rate>
+          {{ initial_variant.price | money }}
+          {%- if rate_model %} / {{ unit_label }}{% endif -%}
+        </dd>
+      </div>
+      <div class="worktop-order__row worktop-order__row--total">
+        <dt>
+          {%- if rate_model -%}
+            Estimated price
+          {%- else -%}
+            Total
+          {%- endif -%}
+        </dt>
+        <dd data-worktop-total>&mdash;</dd>
+      </div>
+    </dl>
+    <p class="worktop-order__status visually-hidden" role="status" aria-live="polite" data-worktop-status></p>
+    {%- if rate_model -%}
+      <p class="worktop-order__estimate-note" data-worktop-estimate-note>
+        Estimate only: your area multiplied by the rate above. It is not a checkout price and nothing is charged from
+        this page. We confirm a fixed, fabricated price in your quote.
+      </p>
+    {%- endif -%}
+    {%- if block.settings.pricing_note != blank -%}
+      <p class="worktop-order__note">{{ block.settings.pricing_note | escape }}</p>
+    {%- endif -%}
+  </div>
+
+  {%- if can_purchase -%}
+    <product-form class="product-form worktop-order__form" data-section-id="{{ section.id }}">
+      <div class="product-form__error-message-wrapper" role="alert" hidden>
+        <span class="svg-wrapper">
+          {{- 'icon-error.svg' | inline_asset_content -}}
+        </span>
+        <span class="product-form__error-message"></span>
+      </div>
+
+      {%- form 'product', product, id: form_id, class: 'form', novalidate: 'novalidate', data-type: 'add-to-cart-form' -%}
+        <input
+          type="hidden"
+          name="id"
+          value="{{ initial_variant.id }}"
+          data-worktop-variant-id
+          {% if initial_variant.available == false %}
+            disabled
+          {% endif %}
+        >
+        <input type="hidden" name="quantity" value="1">
+        <input type="hidden" name="properties[Worktop]" value="Custom size">
+        <input type="hidden" name="properties[{{ thickness_name }}]" value="" data-worktop-property="thickness">
+        <input type="hidden" name="properties[{{ edge_name }}]" value="" data-worktop-property="edge">
+        <input type="hidden" name="properties[Length (mm)]" value="" data-worktop-property="length">
+        <input type="hidden" name="properties[Width (mm)]" value="" data-worktop-property="width">
+        <input type="hidden" name="properties[Area ({{ unit_label }})]" value="" data-worktop-property="area">
+        {%- if band_model %}
+          <input type="hidden" name="properties[{{ band_name | escape }}]" value="" data-worktop-property="band">
+        {%- endif %}
+
+        <div class="product-form__buttons">
+          <button
+            id="WorktopSubmit-{{ section.id }}"
+            type="submit"
+            name="add"
+            class="product-form__submit button button--full-width button--primary worktop-order__submit"
+            disabled
+          >
+            <span>{{ block.settings.submit_label | default: 'Add to cart' }}</span>
+            {%- render 'loading-spinner' -%}
+          </button>
+        </div>
+      {%- endform -%}
+    </product-form>
+    <noscript>
+      <p class="worktop-order__note">
+        JavaScript is required to calculate your worktop area and to save your dimensions. Please enable JavaScript, or
+        request a quote below.
+      </p>
+    </noscript>
+  {%- else -%}
+    <div class="worktop-order__cta">
+      <button type="button" class="button button--primary button--full-width worktop-order__submit" data-worktop-quote-button>
+        Request a fixed price for this size
+      </button>
+      <p class="worktop-order__cta-note">
+        Made-to-measure worktops are confirmed by quote, so the price you see is an estimate rather than a checkout
+        total. Send your size and we will reply with a fixed price.
+      </p>
+    </div>
+  {%- endif -%}
+
+  {%- if block.settings.show_quote_form -%}
+    <details class="worktop-order__quote" id="WorktopQuote-{{ section.id }}" data-worktop-quote-details>
+      <summary class="worktop-order__quote-summary">
+        <span>{{ quote_heading | escape }}</span>
+        {{- 'icon-caret.svg' | inline_asset_content -}}
+      </summary>
+      <div class="worktop-order__quote-body">
+        {%- render 'worktop-quote-form', product: product, section_id: section.id -%}
+      </div>
+    </details>
+  {%- endif -%}
+
+  <script src="{{ 'worktop-order.js' | asset_url }}" defer="defer"></script>
+</worktop-order>

@@ -1,0 +1,597 @@
+/**
+ * Worktop configurator, quote form and cart guard.
+ * Loaded only on pages that render the worktop_order block or the cart footer.
+ *
+ * Design direction: premium architectural stone showroom — white surfaces,
+ * neutral grey panels, hairline borders, generous spacing, restrained type.
+ */
+
+.worktop-order {
+  --worktop-ink: rgb(var(--color-foreground, 18 18 18));
+  --worktop-muted: rgba(var(--color-foreground, 18 18 18), 0.62);
+  --worktop-line: rgba(var(--color-foreground, 18 18 18), 0.12);
+  --worktop-surface: #f6f6f5;
+  --worktop-radius: 0.6rem;
+  --worktop-space: 1.6rem;
+
+  display: block;
+  margin-block: 1.2rem 2.4rem;
+}
+
+/* Specs / eyebrow row --------------------------------------------------- */
+
+.worktop-order__specs-row {
+  align-items: flex-start;
+  display: flex;
+  gap: 1.2rem;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+}
+
+.worktop-order__eyebrow {
+  color: var(--worktop-muted);
+  font-size: 1.1rem;
+  letter-spacing: 0.16rem;
+  margin: 0;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.worktop-order__specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem 2.4rem;
+  margin: 0;
+}
+
+.worktop-order__spec {
+  align-items: center;
+  display: flex;
+  gap: 0.8rem;
+}
+
+.worktop-order__spec-term {
+  color: var(--worktop-muted);
+  font-size: 1.1rem;
+  letter-spacing: 0.12rem;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.worktop-order__spec-value {
+  align-items: center;
+  display: flex;
+  font-size: 1.4rem;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.worktop-order__spec-swatch {
+  background: var(--worktop-spec-color) center / cover no-repeat;
+  border: 0.1rem solid var(--worktop-line);
+  border-radius: 50%;
+  display: inline-block;
+  height: 1.8rem;
+  width: 1.8rem;
+}
+
+/* Option selectors ------------------------------------------------------ */
+
+.worktop-order__fieldset {
+  border: 0;
+  margin: 0 0 2.4rem;
+  min-width: 0;
+  padding: 0;
+}
+
+.worktop-order__legend {
+  color: var(--worktop-muted);
+  display: block;
+  font-size: 1.1rem;
+  font-weight: 400;
+  letter-spacing: 0.14rem;
+  margin-bottom: 1.1rem;
+  padding: 0;
+  text-transform: uppercase;
+}
+
+.worktop-order__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.worktop-order__pill {
+  background-color: #fff;
+  border: 0.1rem solid var(--worktop-line);
+  border-radius: var(--worktop-radius);
+  cursor: pointer;
+  display: inline-block;
+  font-size: 1.4rem;
+  line-height: 1.2;
+  min-width: 10rem;
+  padding: 1.3rem 1.8rem;
+  text-align: center;
+  transition: border-color var(--duration-short, 100ms) ease, background-color var(--duration-short, 100ms) ease,
+    color var(--duration-short, 100ms) ease, box-shadow var(--duration-short, 100ms) ease;
+}
+
+.worktop-order__pill:hover {
+  border-color: rgba(var(--color-foreground, 18 18 18), 0.45);
+}
+
+.worktop-order__radio:checked + .worktop-order__pill {
+  background-color: var(--worktop-ink);
+  border-color: var(--worktop-ink);
+  box-shadow: inset 0 0 0 0.1rem var(--worktop-ink);
+  color: #fff;
+}
+
+.worktop-order__radio:focus-visible + .worktop-order__pill {
+  outline: 0.2rem solid rgba(var(--color-foreground, 18 18 18), 0.9);
+  outline-offset: 0.3rem;
+}
+
+.worktop-order__radio:disabled + .worktop-order__pill {
+  background-color: #fafafa;
+  color: var(--worktop-muted);
+  cursor: not-allowed;
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.worktop-order__radio:disabled + .worktop-order__pill:hover {
+  border-color: var(--worktop-line);
+}
+
+/* Dimensions ------------------------------------------------------------ */
+
+.worktop-order__dimensions {
+  align-items: start;
+  display: grid;
+  gap: 1.6rem 2rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-block: 0.4rem 0.8rem;
+}
+
+.worktop-order__field {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  min-width: 0;
+}
+
+/* The input keeps Dawn's `.field` border, but only around the input itself. */
+.worktop-order__field .field__input,
+.worktop-order__field .field__input:focus,
+.worktop-order__field .field__input:not(:placeholder-shown),
+.worktop-order__field .field__input:-webkit-autofill {
+  font-size: 1.5rem;
+  height: 5.2rem;
+  min-height: 5.2rem;
+  padding: 0 5.4rem 0 1.6rem;
+  text-align: left;
+  width: 100%;
+}
+
+.worktop-order__field .field__input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.worktop-order__field .field__input::-webkit-outer-spin-button,
+.worktop-order__field .field__input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.worktop-order__field-label {
+  color: var(--worktop-muted);
+  display: block;
+  font-size: 1.1rem;
+  font-weight: 500;
+  letter-spacing: 0.14rem;
+  line-height: 1.4;
+  margin-bottom: 0.9rem;
+  text-transform: uppercase;
+}
+
+.worktop-order__unit {
+  color: var(--worktop-muted);
+  letter-spacing: 0.08rem;
+}
+
+.worktop-order__input-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.worktop-order__input {
+  width: 100%;
+}
+
+.worktop-order__input-suffix {
+  color: var(--worktop-muted);
+  font-size: 1.3rem;
+  line-height: 1;
+  pointer-events: none;
+  position: absolute;
+  right: 1.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+}
+
+.worktop-order__hint {
+  color: var(--worktop-muted);
+  display: block;
+  font-size: 1.1rem;
+  line-height: 1.4;
+  margin-top: 0.5rem;
+}
+
+/* Errors sit in normal flow directly under their own input. */
+.worktop-order__field-error {
+  color: #b3261e;
+  font-size: 1.2rem;
+  line-height: 1.4;
+  margin: 0.7rem 0 0;
+}
+
+.worktop-order__field .field__input[aria-invalid='true'] {
+  border-color: #b3261e;
+}
+
+.worktop-order__field .field:has(.field__input[aria-invalid='true']):after {
+  box-shadow: 0 0 0 calc(0.1rem + var(--inputs-border-width)) #b3261e;
+}
+
+.worktop-order__error {
+  background-color: #fdf3f2;
+  border: 0.1rem solid rgba(179, 38, 30, 0.25);
+  border-radius: var(--worktop-radius);
+  color: #8c1d18;
+  font-size: 1.3rem;
+  line-height: 1.5;
+  margin: 1.6rem 0 0;
+  padding: 1rem 1.2rem;
+}
+
+/* Price summary --------------------------------------------------------- */
+
+.worktop-order__summary {
+  background-color: var(--worktop-surface);
+  border: 0.1rem solid var(--worktop-line);
+  border-radius: var(--worktop-radius);
+  margin-block: 2.4rem;
+  padding: 1.8rem;
+}
+
+.worktop-order__breakdown {
+  margin: 0;
+}
+
+.worktop-order__row {
+  display: flex;
+  gap: 1.6rem;
+  justify-content: space-between;
+  padding-block: 0.55rem;
+}
+
+.worktop-order__row dt {
+  color: var(--worktop-muted);
+  font-size: 1.3rem;
+}
+
+.worktop-order__row dd {
+  font-size: 1.4rem;
+  margin: 0;
+  text-align: right;
+}
+
+.worktop-order__row--total {
+  border-top: 0.1rem solid var(--worktop-line);
+  margin-top: 0.8rem;
+  padding-top: 1.1rem;
+}
+
+.worktop-order__row--total dt {
+  color: var(--worktop-ink);
+  font-size: 1.1rem;
+  letter-spacing: 0.14rem;
+  text-transform: uppercase;
+}
+
+.worktop-order__row--total dd {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.worktop-order__estimate-note {
+  border-left: 0.2rem solid var(--worktop-ink);
+  color: var(--worktop-muted);
+  font-size: 1.2rem;
+  line-height: 1.55;
+  margin: 1.4rem 0 0;
+  padding-left: 1rem;
+}
+
+.worktop-order__note {
+  color: var(--worktop-muted);
+  font-size: 1.2rem;
+  line-height: 1.55;
+  margin: 1rem 0 0;
+}
+
+/* Purchase -------------------------------------------------------------- */
+
+.worktop-order__submit {
+  letter-spacing: 0.1rem;
+  text-transform: uppercase;
+}
+
+.worktop-order__cta {
+  margin-block: 1.6rem 0.8rem;
+}
+
+.worktop-order__cta-note {
+  color: var(--worktop-muted);
+  font-size: 1.2rem;
+  line-height: 1.55;
+  margin: 1rem 0 0;
+  text-align: center;
+}
+
+/* Quote form ------------------------------------------------------------ */
+
+.worktop-order__quote {
+  border-top: 0.1rem solid var(--worktop-line);
+  margin-top: 2rem;
+  padding-top: 1.4rem;
+}
+
+.worktop-order__quote-summary {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-size: 1.5rem;
+  gap: 1rem;
+  justify-content: space-between;
+  list-style: none;
+  padding-block: 0.7rem;
+}
+
+.worktop-order__quote-summary::-webkit-details-marker {
+  display: none;
+}
+
+.worktop-order__quote-summary .icon-caret {
+  flex-shrink: 0;
+  transition: transform var(--duration-short, 100ms) ease;
+}
+
+.worktop-order__quote[open] .worktop-order__quote-summary .icon-caret {
+  transform: rotate(180deg);
+}
+
+.worktop-order__quote-summary:focus-visible {
+  outline: 0.2rem solid rgba(var(--color-foreground, 18 18 18), 0.9);
+  outline-offset: 0.3rem;
+}
+
+.worktop-order__quote-body {
+  padding-block: 1.6rem 0.4rem;
+}
+
+.worktop-quote__heading {
+  font-size: 1.7rem;
+  margin: 0 0 1.4rem;
+}
+
+.worktop-quote__specs {
+  background-color: var(--worktop-surface, #f6f6f5);
+  border: 0.1rem solid var(--worktop-line, rgba(18, 18, 18, 0.12));
+  border-radius: var(--worktop-radius, 0.6rem);
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin-bottom: 1.6rem;
+  padding: 1.4rem;
+}
+
+.worktop-quote__spec {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.worktop-quote__spec-term {
+  color: var(--worktop-muted, rgba(18, 18, 18, 0.62));
+  font-size: 1rem;
+  letter-spacing: 0.12rem;
+  text-transform: uppercase;
+}
+
+.worktop-quote__spec-value {
+  font-size: 1.35rem;
+  overflow-wrap: anywhere;
+}
+
+.worktop-quote__row {
+  display: grid;
+  gap: 1.2rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.worktop-quote__field {
+  margin-bottom: 1.4rem;
+  min-width: 0;
+}
+
+.worktop-quote .field__input,
+.worktop-quote .field__label {
+  font-size: 1.4rem;
+}
+
+.worktop-quote__notes {
+  min-height: 10rem;
+}
+
+.worktop-quote__hint {
+  color: var(--worktop-muted, rgba(18, 18, 18, 0.62));
+  display: block;
+  font-size: 1.2rem;
+  margin-top: 0.5rem;
+}
+
+.worktop-quote__field-error {
+  color: #b3261e;
+  font-size: 1.2rem;
+  margin: 0.5rem 0 0;
+}
+
+.worktop-quote .field__input[aria-invalid='true'] {
+  border-color: #b3261e;
+}
+
+.worktop-quote__hp {
+  height: 1px;
+  left: -10000px;
+  overflow: hidden;
+  position: absolute;
+  top: auto;
+  width: 1px;
+}
+
+.worktop-quote__error {
+  color: #b3261e;
+  font-size: 1.3rem;
+  margin: 0 0 1rem;
+}
+
+.worktop-quote__success,
+.worktop-quote__errors {
+  align-items: flex-start;
+  border-radius: var(--worktop-radius, 0.6rem);
+  display: flex;
+  font-size: 1.35rem;
+  gap: 0.8rem;
+  line-height: 1.5;
+  margin-bottom: 1.4rem;
+  padding: 1.2rem 1.4rem;
+}
+
+.worktop-quote__success {
+  background-color: #f1f7f2;
+  border: 0.1rem solid rgba(26, 111, 58, 0.25);
+  color: #175c33;
+}
+
+.worktop-quote__errors {
+  background-color: #fdf3f2;
+  border: 0.1rem solid rgba(179, 38, 30, 0.25);
+  color: #8c1d18;
+}
+
+.worktop-quote__success .icon-success,
+.worktop-quote__errors .icon-error {
+  flex-shrink: 0;
+  margin-top: 0.2rem;
+}
+
+.worktop-quote__error-list {
+  font-size: 1.3rem;
+  margin: 0 0 1.4rem;
+  padding-left: 1.8rem;
+}
+
+.worktop-quote__submit {
+  letter-spacing: 0.1rem;
+  margin-top: 0.4rem;
+  text-transform: uppercase;
+  width: 100%;
+}
+
+.worktop-quote__submit-note {
+  color: var(--worktop-muted, rgba(18, 18, 18, 0.62));
+  font-size: 1.2rem;
+  margin: 0.9rem 0 0;
+  text-align: center;
+}
+
+/* Cart guard ------------------------------------------------------------ */
+
+.worktop-cart-guard {
+  background-color: #fdf3f2;
+  border: 0.1rem solid rgba(179, 38, 30, 0.25);
+  border-radius: 0.6rem;
+  color: #8c1d18;
+  font-size: 1.35rem;
+  line-height: 1.55;
+  margin-bottom: 1.6rem;
+  padding: 1.4rem 1.6rem;
+}
+
+.worktop-cart-guard__message {
+  margin: 0 0 0.6rem;
+}
+
+.worktop-cart-guard__list {
+  margin: 0;
+  padding-left: 1.8rem;
+}
+
+.worktop-cart-guard__list li + li {
+  margin-top: 0.4rem;
+}
+
+/* Responsive ------------------------------------------------------------ */
+
+@media screen and (max-width: 749px) {
+  .worktop-order__specs-row {
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .worktop-order__eyebrow {
+    order: -1;
+  }
+
+  .worktop-order__pill {
+    flex: 1 1 calc(50% - 0.5rem);
+    min-width: 0;
+  }
+
+  .worktop-order__dimensions {
+    gap: 1.6rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .worktop-order__summary {
+    padding: 1.5rem;
+  }
+}
+
+@media screen and (max-width: 479px) {
+  .worktop-quote__row,
+  .worktop-quote__specs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .worktop-order__pill {
+    flex: 1 1 100%;
+  }
+
+  .worktop-order__row--total dd {
+    font-size: 1.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .worktop-order__pill,
+  .worktop-order__quote-summary .icon-caret {
+    transition: none;
+  }
+}

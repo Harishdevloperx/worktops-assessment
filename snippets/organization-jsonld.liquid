@@ -1,0 +1,47 @@
+{% doc %}
+  Renders Organization structured data (JSON-LD) for the store.
+
+  Emits only values the theme actually has: store name and URL, the logo when
+  one is set, the store description when present, and any social profile links
+  configured in theme settings. Missing fields are omitted rather than
+  guessed, so the markup never claims an address or number the merchant has
+  not supplied.
+
+  @example
+  {% render 'organization-jsonld' %}
+{% enddoc %}
+
+{%- capture social_links -%}
+  {%- if settings.social_facebook_link != blank -%}{{ settings.social_facebook_link | json }},{%- endif -%}
+  {%- if settings.social_instagram_link != blank -%}{{ settings.social_instagram_link | json }},{%- endif -%}
+  {%- if settings.social_youtube_link != blank -%}{{ settings.social_youtube_link | json }},{%- endif -%}
+  {%- if settings.social_tiktok_link != blank -%}{{ settings.social_tiktok_link | json }},{%- endif -%}
+  {%- if settings.social_twitter_link != blank -%}{{ settings.social_twitter_link | json }},{%- endif -%}
+  {%- if settings.social_snapchat_link != blank -%}{{ settings.social_snapchat_link | json }},{%- endif -%}
+  {%- if settings.social_pinterest_link != blank -%}{{ settings.social_pinterest_link | json }},{%- endif -%}
+  {%- if settings.social_tumblr_link != blank -%}{{ settings.social_tumblr_link | json }},{%- endif -%}
+  {%- if settings.social_vimeo_link != blank -%}{{ settings.social_vimeo_link | json }},{%- endif -%}
+{%- endcapture -%}
+{%- assign social_links_json = social_links | strip -%}
+{%- if social_links_json != blank -%}
+  {%- assign social_links_size = social_links_json.size | minus: 1 -%}
+  {%- assign social_links_json = social_links_json | slice: 0, social_links_size -%}
+{%- endif -%}
+
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": {{ shop.name | json }},
+    "url": {{ shop.url | json }}
+    {%- if settings.logo != blank -%}
+      ,"logo": {{ settings.logo | image_url: width: 512 | prepend: 'https:' | json }}
+    {%- endif -%}
+    {%- if shop.description != blank -%}
+      ,"description": {{ shop.description | json }}
+    {%- endif -%}
+    {%- if social_links_json != blank -%}
+      ,"sameAs": [{{ social_links_json }}]
+    {%- endif -%}
+  }
+</script>

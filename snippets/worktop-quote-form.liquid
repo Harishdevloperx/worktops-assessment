@@ -1,0 +1,199 @@
+{% doc %}
+  Renders a reusable made-to-measure worktop quote request form.
+
+  Renders name, email, postcode and notes plus a read-only summary of the
+  selected thickness, edge, dimensions and area. Hidden fields carry the
+  product, variant and dimensions to the contact form, and
+  `assets/worktop-quote.js` (or `assets/worktop-order.js` inside the
+  configurator) validates the fields, blocks honeypot submissions and appends a
+  plain-text specification to the message body so the details survive even if
+  Shopify drops unknown contact fields.
+
+  The submission is Shopify's native `contact` form, so it is delivered to the
+  store's contact email address configured in Shopify Admin.
+
+  @param {product} [product] - Optional product used to prefill the request.
+  @param {string} [section_id] - Section id used to namespace form field ids.
+  @param {string} [heading] - Optional heading rendered above the form.
+
+  @example
+  {% render 'worktop-quote-form', product: product, section_id: section.id %}
+{% enddoc %}
+
+{%- liquid
+  assign quote_id_suffix = section_id | default: 'default'
+  assign quote_id = 'WorktopQuoteForm-' | append: quote_id_suffix
+  assign quote_product = product.title | default: ''
+  assign quote_variant = product.selected_or_first_available_variant.title | default: ''
+  if quote_variant == 'Default Title'
+    assign quote_variant = ''
+  endif
+-%}
+
+<div class="worktop-quote">
+  {%- if heading != blank -%}
+    <h3 class="worktop-quote__heading">{{ heading | escape }}</h3>
+  {%- endif -%}
+
+  {%- form 'contact', id: quote_id, class: 'worktop-quote__form', data-worktop-quote-form: 'true' -%}
+    <div class="worktop-quote__live" role="status" aria-live="polite">
+      {%- if form.posted_successfully? -%}
+        <p class="form__message worktop-quote__success" tabindex="-1" data-worktop-quote-success>
+          {{- 'icon-success.svg' | inline_asset_content -}}
+          <span>Thanks — your request is with us. We will reply within one working day with a fixed price.</span>
+        </p>
+      {%- endif -%}
+    </div>
+
+    {%- if form.errors -%}
+      <div class="form__message worktop-quote__errors" role="alert">
+        <span class="svg-wrapper">{{- 'icon-error.svg' | inline_asset_content -}}</span>
+        <span>Please check the highlighted fields and try again.</span>
+      </div>
+      <ul class="worktop-quote__error-list" role="list">
+        {%- for field in form.errors -%}
+          <li>
+            <a href="#{{ quote_id }}-{{ field }}" class="link">
+              {{ form.errors.translated_fields[field] | capitalize }} {{ form.errors.messages[field] }}
+            </a>
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+
+    <div class="worktop-quote__specs" aria-label="Your worktop selection">
+      <div class="worktop-quote__spec">
+        <span class="worktop-quote__spec-term">Product</span>
+        <span class="worktop-quote__spec-value" data-worktop-quote-display="product">
+          {{- quote_product | escape -}}
+        </span>
+      </div>
+      <div class="worktop-quote__spec">
+        <span class="worktop-quote__spec-term">Size</span>
+        <span class="worktop-quote__spec-value" data-worktop-quote-display="dimensions">&mdash;</span>
+      </div>
+      <div class="worktop-quote__spec">
+        <span class="worktop-quote__spec-term">Area</span>
+        <span class="worktop-quote__spec-value" data-worktop-quote-display="area">&mdash;</span>
+      </div>
+      <div class="worktop-quote__spec">
+        <span class="worktop-quote__spec-term">Thickness</span>
+        <span class="worktop-quote__spec-value" data-worktop-quote-display="thickness">&mdash;</span>
+      </div>
+      <div class="worktop-quote__spec">
+        <span class="worktop-quote__spec-term">Edge</span>
+        <span class="worktop-quote__spec-value" data-worktop-quote-display="edge">&mdash;</span>
+      </div>
+    </div>
+
+    <div class="worktop-quote__row">
+      <div class="field worktop-quote__field">
+        <input
+          class="field__input"
+          type="text"
+          id="{{ quote_id }}-name"
+          name="contact[name]"
+          autocomplete="name"
+          required
+          placeholder="Full name"
+          value="{% if form.name %}{{ form.name }}{% elsif customer %}{{ customer.name }}{% endif %}"
+          aria-describedby="{{ quote_id }}-name-error"
+          {% if form.errors contains 'name' %}
+            aria-invalid="true"
+          {% endif %}
+        >
+        <label class="field__label" for="{{ quote_id }}-name">Name <span aria-hidden="true">*</span></label>
+        <p class="worktop-quote__field-error" id="{{ quote_id }}-name-error" data-worktop-quote-error-for="name" hidden></p>
+      </div>
+
+      <div class="field worktop-quote__field">
+        <input
+          class="field__input"
+          type="email"
+          id="{{ quote_id }}-email"
+          name="contact[email]"
+          autocomplete="email"
+          spellcheck="false"
+          autocapitalize="off"
+          required
+          placeholder="you@example.com"
+          value="{% if form.email %}{{ form.email }}{% elsif customer %}{{ customer.email }}{% endif %}"
+          aria-describedby="{{ quote_id }}-email-error"
+          {% if form.errors contains 'email' %}
+            aria-invalid="true"
+          {% endif %}
+        >
+        <label class="field__label" for="{{ quote_id }}-email">Email <span aria-hidden="true">*</span></label>
+        <p class="worktop-quote__field-error" id="{{ quote_id }}-email-error" data-worktop-quote-error-for="email" hidden></p>
+      </div>
+    </div>
+
+    <div class="field worktop-quote__field">
+      <input
+        class="field__input"
+        type="text"
+        id="{{ quote_id }}-postcode"
+        name="contact[postcode]"
+        autocomplete="postal-code"
+        required
+        placeholder="SW1A 1AA"
+        aria-describedby="{{ quote_id }}-postcode-error {{ quote_id }}-postcode-hint"
+        {% if form.errors contains 'postcode' %}
+          aria-invalid="true"
+        {% endif %}
+      >
+      <label class="field__label" for="{{ quote_id }}-postcode">Postcode <span aria-hidden="true">*</span></label>
+      <small class="worktop-quote__hint" id="{{ quote_id }}-postcode-hint">
+        Used to estimate delivery and templating for your area.
+      </small>
+      <p
+        class="worktop-quote__field-error"
+        id="{{ quote_id }}-postcode-error"
+        data-worktop-quote-error-for="postcode"
+        hidden
+      ></p>
+    </div>
+
+    <div class="field worktop-quote__field">
+      <textarea
+        class="text-area field__input worktop-quote__notes"
+        rows="4"
+        id="{{ quote_id }}-notes"
+        name="contact[body]"
+        placeholder="Templates, sink and hob cut-outs, upstands, delivery date..."
+      >{{- form.body -}}</textarea>
+      <label class="field__label" for="{{ quote_id }}-notes">Notes</label>
+    </div>
+
+    {%- comment -%}
+      Honeypot: hidden from people and tempting to naive bots. It is a
+      deterrent, not a security control — the contact form has no server-side
+      hook for theme code.
+    {%- endcomment -%}
+    <div class="worktop-quote__hp" aria-hidden="true">
+      <label for="{{ quote_id }}-website">Leave this field empty</label>
+      <input
+        type="text"
+        id="{{ quote_id }}-website"
+        name="contact[website]"
+        tabindex="-1"
+        autocomplete="off"
+        data-worktop-honeypot
+      >
+    </div>
+
+    <p class="worktop-quote__error" data-worktop-quote-error role="alert" hidden></p>
+
+    <input type="hidden" name="contact[product]" value="{{ quote_product | escape }}" data-worktop-quote="product">
+    <input type="hidden" name="contact[variant]" value="{{ quote_variant | escape }}" data-worktop-quote="variant">
+    <input type="hidden" name="contact[dimensions]" value="" data-worktop-quote="dimensions">
+    <input type="hidden" name="contact[area]" value="" data-worktop-quote="area">
+    <input type="hidden" name="contact[thickness]" value="" data-worktop-quote="thickness">
+    <input type="hidden" name="contact[edge]" value="" data-worktop-quote="edge">
+
+    <button type="submit" class="button button--primary worktop-quote__submit">Send quote request</button>
+    <p class="worktop-quote__submit-note">No payment is taken. We reply with a fixed price and lead time.</p>
+  {%- endform -%}
+</div>
+
+<script src="{{ 'worktop-quote.js' | asset_url }}" defer="defer"></script>
